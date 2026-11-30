@@ -445,34 +445,89 @@
                             </div>
                             }
 
-
-                            <!-- 2. Audios & Voice Notes -->
+                            <!-- 2. Audios & Voice Notes (Custom Telegram-style Player) -->
                             @for (item of audios; track item.url) {
-                            <div class="flex items-center gap-2 p-2 rounded-xl"
-                                [ngClass]="msg.isSender ? 'bg-emerald-700/60 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'">
-                                <ng-icon name="lucideHeadphones" class="text-xl shrink-0" />
-                                <audio [src]="item.url" controls class="w-full h-8 outline-none"></audio>
+                            @let isVoice = item.type.includes('webm') || item.type.includes('ogg') ||
+                            item.fileName?.startsWith('voice_');
+
+                            <div class="flex items-center gap-3 p-2.5 rounded-2xl min-w-[240px] max-w-[300px] select-none transition-all"
+                                [ngClass]="msg.isSender 
+          ? 'bg-emerald-700/50 text-white' 
+          : 'bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100'">
+
+                                <audio #player [src]="item.url" preload="metadata" class="hidden"
+                                    (timeupdate)="player.dataset['progress'] = ((player.currentTime / (player.duration || 1)) * 100).toString()"
+                                    (loadedmetadata)="player.dataset['duration'] = player.duration.toString()"
+                                    (ended)="player.currentTime = 0">
+                                </audio>
+
+                                <button type="button" (click)="player.paused ? player.play() : player.pause()"
+                                    class="size-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer shadow-sm"
+                                    [ngClass]="msg.isSender 
+              ? 'bg-white text-emerald-700 hover:bg-emerald-50' 
+              : 'bg-emerald-600 text-white hover:bg-emerald-500'">
+                                    <ng-icon [name]="player.paused ? 'lucidePlay' : 'lucidePause'" class="text-lg" />
+                                </button>
+
+                                <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-semibold truncate block"
+                                            [dir]="isVoice ? 'rtl' : 'ltr'" [title]="item.fileName || ''">
+                                            {{ isVoice ? 'voice' : (item.fileName) }}
+                                        </span>
+                                        <ng-icon [name]="isVoice ? 'lucideMic' : 'lucideHeadphones'"
+                                            class="text-xs opacity-70 shrink-0" />
+                                    </div>
+
+                                    <input type="range" min="0" [max]="player.duration || 100"
+                                        [value]="player.currentTime || 0"
+                                        (input)="player.currentTime = +$any($event.target).value"
+                                        class="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-current"
+                                        [ngClass]="msg.isSender ? 'bg-white/30 accent-white' : 'bg-zinc-300 dark:bg-zinc-700 accent-emerald-600'" />
+
+                                    <div class="flex items-center justify-between text-[10px] opacity-75 font-mono"
+                                        dir="ltr">
+                                        <span>
+                                            {{ (player.currentTime / 60) | number:'1.0-0' }}:{{ (player.currentTime %
+                                            60) | number:'2.0-0' }}
+                                        </span>
+                                        @if (player.duration && player.duration < 360000) { <span>
+                                            {{ (player.duration / 60) | number:'1.0-0' }}:{{ (player.duration % 60) |
+                                            number:'2.0-0' }}
+                                            </span>
+                                            }
+                                    </div>
+                                </div>
                             </div>
                             }
 
+
                             <!-- 3. Documents & Other Attachments -->
                             @for (item of docs; track item.url) {
-                            <a [href]="item.url" target="_blank" download
-                                class="flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors cursor-pointer select-none"
+                            <a [href]="item.url" target="_blank" [attr.download]="item.fileName || true"
+                                class="flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer select-none min-w-[220px] max-w-xs group"
                                 [ngClass]="msg.isSender 
-                                    ? 'bg-emerald-700/60 hover:bg-emerald-700/80 border-emerald-500/50 text-white' 
-                                    : 'bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100'">
-                                <div class="size-9 rounded-lg flex items-center justify-center shrink-0"
+          ? 'bg-emerald-700/60 hover:bg-emerald-700/80 border-emerald-500/50 text-white' 
+          : 'bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100'">
+
+                                <div class="size-10 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
                                     [ngClass]="msg.isSender ? 'bg-white/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'">
-                                    <ng-icon name="lucideFileText" class="text-lg" />
+                                    <ng-icon name="lucideFileText" class="text-xl" />
                                 </div>
+
                                 <div class="flex-1 min-w-0">
-                                    <span class="text-xs font-semibold block truncate">فایل پیوست</span>
-                                    <span class="text-[10px] opacity-75 uppercase">{{ item.type.split('/')[1] || 'FILE'
-                                        }}</span>
+                                    <span class="text-xs font-semibold block truncate" dir="auto"
+                                        [title]="item.fileName || 'فایل پیوست'">
+                                        {{ item.fileName || 'فایل پیوست' }}
+                                    </span>
+
+                                    <div class="flex items-center gap-1.5 mt-0.5 text-[10px] opacity-75">
+                                        <span class="uppercase font-mono">{{ item.type.split('/')[1] || 'FILE' }}</span>
+                                    </div>
                                 </div>
                             </a>
                             }
+
 
                         </div>
                         }

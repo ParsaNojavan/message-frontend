@@ -48,7 +48,9 @@ import {
   lucideChevronDown,
   lucideMessageSquare,
   lucideX,
-  lucideMic
+  lucideMic,
+  lucidePlay,
+  lucidePause
 } from '@ng-icons/lucide';
 
 // Spartan UI Imports
@@ -122,7 +124,9 @@ import { GroupItem } from '../../../services/chat/group.service';
       lucideChevronDown,
       lucideMessageSquare,
       lucideX,
-      lucideMic
+      lucideMic,
+      lucidePlay,
+      lucidePause
     })
   ],
   templateUrl: './chat-window.component.html'
@@ -162,9 +166,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
 
   quickReactions = ['👍', '❤️', '🔥', '👏', '🎉', '😂', '😮', '😢', '😍', '🤔', '💯', '🙏', '✨', '⚡'];
 
-  // ==========================================
-  // وضعیت و متغیرهای ضبط صدا (Voice Recording)
-  // ==========================================
+
   isRecording = signal(false);
   recordingDuration = signal('00:00');
   private mediaRecorder: MediaRecorder | null = null;
@@ -634,7 +636,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   }
 
   getForwardedSenderName(msg: Message | any): string {
-    console.log('DEBUG MSG:', msg); 
+    console.log('DEBUG MSG:', msg);
     const fromUser = msg?.forwardedFromUser || msg?.forwardedFrom;
     if (!fromUser) return 'کاربر';
 
@@ -945,7 +947,8 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
         const mediaItem: MessageMediaItem = {
           mediaId: mediaEntity._id || mediaEntity.id || crypto.randomUUID(),
           url: `http://localhost:3001${mediaEntity.url}`,
-          type: mediaEntity.mimeType || file.type || (type === 'document' ? 'application/octet-stream' : 'application/file')
+          type: mediaEntity.mimeType || file.type || (type === 'document' ? 'application/octet-stream' : 'application/file'),
+          fileName: mediaEntity.originalName
         };
 
         return mediaItem;

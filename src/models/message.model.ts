@@ -22,6 +22,7 @@ export interface MessageMediaItem {
   mediaId?: string;
   url: string;
   thumbnailUrl?: string;
+  fileName: string;
   type: string;
 }
 

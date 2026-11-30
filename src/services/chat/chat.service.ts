@@ -443,7 +443,7 @@ export class ChatService {
     if (loadedIds.length > 0) {
       emitClear(loadedIds);
     } else {
-      // اگر پیام‌های این روم در استیت نیستند، اول از سرور بگیر و بعد حذف کن
+
       this.http.get<BackendMessagesResponse>(`${this.API_URL}/chat/${id}/messages`).subscribe({
         next: (res) => {
           const fetchedIds = (res?.messages || [])
@@ -456,15 +456,9 @@ export class ChatService {
       });
     }
 
-    // به‌روزرسانی خوش‌بینانه‌ی UI
     this.handleLocalHistoryClear(id);
   }
 
-  /**
-   * حذف چت دایرکت.
-   *   - alsoForOther = true  -> direct.delete.mutual => { roomId }   (برای هر دو طرف)
-   *   - alsoForOther = false -> room.delete.me      => { roomIds }   (فقط برای من)
-   */
   deleteDirectRoom(roomId: string | number, alsoForOther: boolean = false) {
     const id = String(roomId);
 
