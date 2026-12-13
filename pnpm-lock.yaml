@@ -50,6 +50,9 @@ importers:
       emoji-picker-element:
         specifier: ^1.29.1
         version: 1.29.1
+      emojibase-data:
+        specifier: ^18.0.0
+        version: 18.0.0(emojibase@18.0.0)
       livekit-client:
         specifier: ^2.22.3
         version: 2.22.3(@types/dom-mediacapture-record@1.0.22)
@@ -67,11 +70,11 @@ importers:
         version: 3.6.0
       tslib:
         specifier: ^2.3.0
-        version: 2.8.1
+        version: 2.9.1
     devDependencies:
       '@angular/build':
         specifier: ^22.1.6
-        version: 22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0)
+        version: 22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0)
       '@angular/cli':
         specifier: ^22.1.6
         version: 22.1.6(@types/node@26.4.0)(chokidar@5.0.0)
@@ -80,7 +83,7 @@ importers:
         version: 22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3)
       '@spartan-ng/cli':
         specifier: ^1.3.4
-        version: 1.3.4(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@angular/compiler@22.1.4)(@babel/traverse@7.29.8)(@zkochan/js-yaml@0.0.7)(chokidar@5.0.0)(eslint@10.9.1(jiti@2.7.0))(rxjs@7.8.0)(tslib@2.8.1)
+        version: 1.3.4(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@angular/compiler@22.1.4)(@babel/traverse@7.29.8)(@zkochan/js-yaml@0.0.7)(chokidar@5.0.0)(eslint@10.9.1(jiti@2.7.0))(rxjs@7.8.0)(tslib@2.9.1)
       '@tailwindcss/postcss':
         specifier: ^4.1.12
         version: 4.3.3
@@ -1133,8 +1136,8 @@ packages:
     peerDependencies:
       eslint: ^6.0.0 || ^7.0.0 || >=8.0.0
 
-  '@eslint-community/regexpp@4.12.2':
-    resolution: {integrity: sha512-EriSTlt5OC9/7SXkRSCAhfSxxoSUgBm33OH+IkwbdpgoqsSsUg7y3uh+IICI/Qg4BBWr3U2i39RpmycbxMq4ew==}
+  '@eslint-community/regexpp@4.12.4':
+    resolution: {integrity: sha512-1qH3WeISXHFS8P3QI0lntHlMrlfTh1OarxlRbPNDEkSCqoyXC3apBE7MDyRKOL8HpuW48aQtff30wvEFww/4ww==}
     engines: {node: ^12.0.0 || ^14.0.0 || >=16.0.0}
 
   '@eslint/config-array@0.23.5':
@@ -2799,6 +2802,10 @@ packages:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
     engines: {node: '>= 8'}
 
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
+    engines: {node: '>= 8'}
+
   css-select@5.1.0:
     resolution: {integrity: sha512-nwoRF1rvRRnnCqqY7updORDsuqKzqYJ28+oSMaJMMgOauh3fvwHqMS7EZpIPqK8GL+g9mKxF1vP/ZjSeNjEVHg==}
 
@@ -2931,6 +2938,15 @@ packages:
 
   emoji-regex@9.2.2:
     resolution: {integrity: sha512-L18DaJsXSUk2+42pv8mLs5jJT2hqFkFE4j21wOmgbUqsZ2hL72NsUU785g9RXgo3s0ZNgVl42TiHp3ZtOv/Vyg==}
+
+  emojibase-data@18.0.0:
+    resolution: {integrity: sha512-TPPRRYv2zPd0jKI+pTpMquwWNZXYAsC3IVsCMeg2X8y8fEzKwOks4/5bz0YavF5r6d71aGPpb6oDnUEwSLLMoA==}
+    peerDependencies:
+      emojibase: '*'
+
+  emojibase@18.0.0:
+    resolution: {integrity: sha512-5PG+EEt5zQ9qvqdHZw61+T9iz96g+r621QS/w8jEzPg+3mjzAdjl8LPLc+e9ABv/yboNfMwEair7aK9qKnwAbQ==}
+    engines: {node: '>=20.0.0'}
 
   empathic@2.0.1:
     resolution: {integrity: sha512-YGRs8knHhKHVShLkFET/rWAU8kmHbOV5LwN938RHI0pljAJ1Gf6SzXsSmRaEzcXTtOOmVqJ5+WtQPL5uigY50Q==}
@@ -4456,6 +4472,9 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
 
@@ -4821,7 +4840,7 @@ snapshots:
     transitivePeerDependencies:
       - chokidar
 
-  '@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0)':
+  '@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0)':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@angular-devkit/architect': 0.2201.6(chokidar@5.0.0)
@@ -4849,7 +4868,7 @@ snapshots:
       semver: 7.8.5
       source-map-support: 0.5.21
       tinyglobby: 0.2.17
-      tslib: 2.8.1
+      tslib: 2.9.1
       typescript: 6.0.3
       vite: 8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)
       watchpack: 2.5.2
@@ -4881,7 +4900,7 @@ snapshots:
       '@angular/platform-browser': 22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))
       parse5: 8.0.1
       rxjs: 7.8.0
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@angular/cli@22.1.6(@types/node@26.4.0)(chokidar@5.0.0)':
     dependencies:
@@ -4909,7 +4928,7 @@ snapshots:
     dependencies:
       '@angular/core': 22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)
       rxjs: 7.8.0
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3)':
     dependencies:
@@ -4920,19 +4939,19 @@ snapshots:
       convert-source-map: 1.9.0
       reflect-metadata: 0.2.2
       semver: 7.8.5
-      tslib: 2.8.1
+      tslib: 2.9.1
       yargs: 18.1.0
     optionalDependencies:
       typescript: 6.0.3
 
   '@angular/compiler@22.1.4':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)':
     dependencies:
       rxjs: 7.8.0
-      tslib: 2.8.1
+      tslib: 2.9.1
     optionalDependencies:
       '@angular/compiler': 22.1.4
 
@@ -4943,14 +4962,14 @@ snapshots:
       '@angular/platform-browser': 22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))
       '@standard-schema/spec': 1.1.0
       rxjs: 7.8.0
-      tslib: 2.8.1
+      tslib: 2.9.1
       zod: 4.5.4
 
   '@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))':
     dependencies:
       '@angular/common': 22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0)
       '@angular/core': 22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@angular/router@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(rxjs@7.8.0)':
     dependencies:
@@ -4958,7 +4977,7 @@ snapshots:
       '@angular/core': 22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)
       '@angular/platform-browser': 22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))
       rxjs: 7.8.0
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
@@ -5834,7 +5853,7 @@ snapshots:
   '@emnapi/core@1.4.5':
     dependencies:
       '@emnapi/wasi-threads': 1.0.4
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@emnapi/runtime@1.11.1':
     dependencies:
@@ -5847,11 +5866,11 @@ snapshots:
 
   '@emnapi/runtime@1.4.5':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@emnapi/wasi-threads@1.0.4':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@emnapi/wasi-threads@1.2.2':
     dependencies:
@@ -5940,7 +5959,7 @@ snapshots:
       eslint: 10.9.1(jiti@2.7.0)
       eslint-visitor-keys: 3.4.3
 
-  '@eslint-community/regexpp@4.12.2': {}
+  '@eslint-community/regexpp@4.12.4': {}
 
   '@eslint/config-array@0.23.5':
     dependencies:
@@ -6340,11 +6359,11 @@ snapshots:
       '@angular/core': 22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)
       '@schematics/angular': 22.1.6(chokidar@5.0.0)
       rxjs: 7.8.0
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@ng-icons/lucide@35.1.0':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -6358,7 +6377,7 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.3
 
-  '@nx/angular@23.1.3(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@babel/traverse@7.29.8)(@schematics/angular@21.2.14(chokidar@5.0.0))(@zkochan/js-yaml@0.0.7)(eslint@10.9.1(jiti@2.7.0))(nx@23.1.3)(rxjs@7.8.0)(typescript@6.0.3)':
+  '@nx/angular@23.1.3(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@babel/traverse@7.29.8)(@schematics/angular@21.2.14(chokidar@5.0.0))(@zkochan/js-yaml@0.0.7)(eslint@10.9.1(jiti@2.7.0))(nx@23.1.3)(rxjs@7.8.0)(typescript@6.0.3)':
     dependencies:
       '@angular-devkit/core': 22.1.6(chokidar@5.0.0)
       '@angular-devkit/schematics': 22.1.6(chokidar@5.0.0)
@@ -6376,9 +6395,9 @@ snapshots:
       picomatch: 4.0.4
       rxjs: 7.8.0
       semver: 7.8.5
-      tslib: 2.8.1
+      tslib: 2.9.1
     optionalDependencies:
-      '@angular/build': 22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0)
+      '@angular/build': 22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0)
     transitivePeerDependencies:
       - '@babel/traverse'
       - '@nx/jest'
@@ -6401,7 +6420,7 @@ snapshots:
       minimatch: 10.2.5
       nx: 23.1.3
       semver: 7.8.5
-      tslib: 2.8.1
+      tslib: 2.9.1
       yargs-parser: 21.1.1
 
   '@nx/eslint@23.1.3(@babel/traverse@7.29.8)(@zkochan/js-yaml@0.0.7)(eslint@10.9.1(jiti@2.7.0))(nx@23.1.3)':
@@ -6410,7 +6429,7 @@ snapshots:
       '@nx/js': 23.1.3(@babel/traverse@7.29.8)(nx@23.1.3)
       eslint: 10.9.1(jiti@2.7.0)
       semver: 7.8.5
-      tslib: 2.8.1
+      tslib: 2.9.1
       typescript: 6.0.3
     optionalDependencies:
       '@zkochan/js-yaml': 0.0.7
@@ -6453,7 +6472,7 @@ snapshots:
       semver: 7.8.5
       source-map-support: 0.5.19
       tinyglobby: 0.2.17
-      tslib: 2.8.1
+      tslib: 2.9.1
     transitivePeerDependencies:
       - '@babel/traverse'
       - '@swc-node/register'
@@ -6498,7 +6517,7 @@ snapshots:
       detect-port: 2.1.0
       http-server: 14.1.1
       picocolors: 1.1.1
-      tslib: 2.8.1
+      tslib: 2.9.1
     optionalDependencies:
       '@nx/eslint': 23.1.3(@babel/traverse@7.29.8)(@zkochan/js-yaml@0.0.7)(eslint@10.9.1(jiti@2.7.0))(nx@23.1.3)
     transitivePeerDependencies:
@@ -6520,7 +6539,7 @@ snapshots:
       nx: 23.1.3
       picomatch: 4.0.4
       semver: 7.8.5
-      tslib: 2.8.1
+      tslib: 2.9.1
       yargs-parser: 21.1.1
     transitivePeerDependencies:
       - '@swc-node/register'
@@ -6790,13 +6809,13 @@ snapshots:
       clsx: 2.1.1
       rxjs: 7.8.0
       tailwindcss: 4.3.3
-      tslib: 2.8.1
+      tslib: 2.9.1
       tw-animate-css: 1.4.0
 
-  '@spartan-ng/cli@1.3.4(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@angular/compiler@22.1.4)(@babel/traverse@7.29.8)(@zkochan/js-yaml@0.0.7)(chokidar@5.0.0)(eslint@10.9.1(jiti@2.7.0))(rxjs@7.8.0)(tslib@2.8.1)':
+  '@spartan-ng/cli@1.3.4(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@angular/compiler@22.1.4)(@babel/traverse@7.29.8)(@zkochan/js-yaml@0.0.7)(chokidar@5.0.0)(eslint@10.9.1(jiti@2.7.0))(rxjs@7.8.0)(tslib@2.9.1)':
     dependencies:
       '@angular/core': 22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)
-      '@nx/angular': 23.1.3(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@babel/traverse@7.29.8)(@schematics/angular@21.2.14(chokidar@5.0.0))(@zkochan/js-yaml@0.0.7)(eslint@10.9.1(jiti@2.7.0))(nx@23.1.3)(rxjs@7.8.0)(typescript@6.0.3)
+      '@nx/angular': 23.1.3(@angular-devkit/core@22.1.6(chokidar@5.0.0))(@angular-devkit/schematics@22.1.6(chokidar@5.0.0))(@angular/build@22.1.6(@angular/compiler-cli@22.1.4(@angular/compiler@22.1.4)(typescript@6.0.3))(@angular/compiler@22.1.4)(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(@angular/platform-browser@22.1.4(@angular/common@22.1.4(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(rxjs@7.8.0))(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0)))(@types/node@26.4.0)(chokidar@5.0.0)(jiti@2.7.0)(postcss@8.5.26)(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)(vitest@4.1.11(@types/node@26.4.0)(jsdom@28.1.0)(vite@8.1.5(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.101.0)(yaml@2.9.0)))(yaml@2.9.0))(@babel/traverse@7.29.8)(@schematics/angular@21.2.14(chokidar@5.0.0))(@zkochan/js-yaml@0.0.7)(eslint@10.9.1(jiti@2.7.0))(nx@23.1.3)(rxjs@7.8.0)(typescript@6.0.3)
       '@nx/devkit': 23.1.3(nx@23.1.3)
       '@nx/js': 23.1.3(@babel/traverse@7.29.8)(nx@23.1.3)
       '@nx/workspace': 23.1.3
@@ -6812,7 +6831,7 @@ snapshots:
       semver: 7.5.4
       tailwind-merge: 3.6.0
       ts-morph: 25.0.1
-      tslib: 2.8.1
+      tslib: 2.9.1
       typescript: 6.0.3
       zod: 3.25.76
     transitivePeerDependencies:
@@ -6849,7 +6868,7 @@ snapshots:
       '@spartan-ng/ui-core': 0.0.1-alpha.357(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(clsx@2.1.1)(rxjs@7.8.0)(tailwind-merge@3.6.0)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@spartan-ng/ui-core@0.0.1-alpha.357(@angular/core@22.1.4(@angular/compiler@22.1.4)(rxjs@7.8.0))(clsx@2.1.1)(rxjs@7.8.0)(tailwind-merge@3.6.0)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3)':
     dependencies:
@@ -6859,7 +6878,7 @@ snapshots:
       tailwind-merge: 3.6.0
       tailwindcss: 4.3.3
       tailwindcss-animate: 1.0.7(tailwindcss@4.3.3)
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -6945,7 +6964,7 @@ snapshots:
 
   '@tybys/wasm-util@0.9.0':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@types/chai@5.2.3':
     dependencies:
@@ -7458,6 +7477,12 @@ snapshots:
       shebang-command: 2.0.0
       which: 2.0.1
 
+  cross-spawn@7.1.2:
+    dependencies:
+      path-key: 3.1.1
+      shebang-command: 2.0.0
+      which: 2.0.1
+
   css-select@5.1.0:
     dependencies:
       boolbase: 1.0.0
@@ -7583,6 +7608,12 @@ snapshots:
 
   emoji-regex@9.2.2: {}
 
+  emojibase-data@18.0.0(emojibase@18.0.0):
+    dependencies:
+      emojibase: 18.0.0
+
+  emojibase@18.0.0: {}
+
   empathic@2.0.1: {}
 
   encodeurl@2.0.0: {}
@@ -7700,7 +7731,7 @@ snapshots:
   eslint@10.9.1(jiti@2.7.0):
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.9.1(jiti@2.7.0))
-      '@eslint-community/regexpp': 4.12.2
+      '@eslint-community/regexpp': 4.12.4
       '@eslint/config-array': 0.23.5
       '@eslint/config-helpers': 0.7.0
       '@eslint/core': 1.2.1
@@ -7710,7 +7741,7 @@ snapshots:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.9
       ajv: 6.15.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@7.2.0)
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2
@@ -7895,7 +7926,7 @@ snapshots:
 
   foreground-child@3.1.0:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
   form-data@4.0.6:
@@ -9028,11 +9059,11 @@ snapshots:
 
   rxjs@7.8.0:
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   rxjs@7.8.2:
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   safe-buffer@5.1.2: {}
 
@@ -9308,6 +9339,8 @@ snapshots:
       strip-bom: 3.0.0
 
   tslib@2.8.1: {}
+
+  tslib@2.9.1: {}
 
   tw-animate-css@1.4.0: {}
 

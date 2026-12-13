@@ -1,31 +1,28 @@
 import {
     ChangeDetectionStrategy,
+    ChangeDetectorRef,
     Component,
     EventEmitter,
-    Input,
     Output,
     signal,
     computed,
+    inject,
     ElementRef,
     ViewChild,
-    CUSTOM_ELEMENTS_SCHEMA,
     HostListener
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import 'emoji-picker-element'; // Import custom element bundle
+import { AppleEmojiPickerComponent } from '../apple-emoji-picker.component';
 import {
     lucideX,
     lucidePlus,
-    lucideClock,
     lucideCrop,
     lucideSmile,
     lucideFileText,
     lucideMusic,
-    lucideVideo,
-    lucideImage,
     lucideTrash2,
     lucideRotateCw,
     lucideCheck,
@@ -48,44 +45,27 @@ interface CropBox {
 @Component({
     selector: 'app-media-upload-modal',
     standalone: true,
-    schemas: [CUSTOM_ELEMENTS_SCHEMA],
     imports: [
         CommonModule,
         FormsModule,
         HlmDialogImports,
-        NgIconComponent
+        NgIconComponent,
+        AppleEmojiPickerComponent
     ],
     providers: [
         provideIcons({
             lucideX,
             lucidePlus,
-            lucideClock,
             lucideCrop,
             lucideSmile,
             lucideFileText,
             lucideMusic,
-            lucideVideo,
-            lucideImage,
             lucideTrash2,
             lucideRotateCw,
             lucideCheck,
             lucideUndo2
         })
     ],
-    styles: [`
-      emoji-picker.whatsapp-theme {
-        width: 100%;
-        height: 100%;
-        --background: transparent;
-        --border-color: transparent;
-        --input-border-color: rgba(120, 120, 120, 0.2);
-        --input-border-radius: 0.75rem;
-      }
-      :host-context(.dark) emoji-picker.whatsapp-theme {
-        --background: transparent;
-        --border-color: transparent;
-      }
-    `],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
     <hlm-dialog [state]="isOpen() ? 'open' : 'closed'" (closed)="onClose()">
@@ -275,27 +255,13 @@ interface CropBox {
           <div class="p-4 space-y-4 relative">
             <div class="relative group">
 
-              <!-- ================= EMOJI PICKER POPUP ================= -->
+              <!-- ================= APPLE EMOJI PICKER POPUP ================= -->
               @if (isEmojiPickerOpen()) {
                 <div
                   (click)="$event.stopPropagation()"
                   class="absolute bottom-full right-0 mb-2.5 w-[calc(100vw-1.5rem)] sm:w-[360px] max-w-[360px] h-[390px] rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 shadow-2xl backdrop-blur-md overflow-hidden flex flex-col z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
                   <div class="flex-1 overflow-hidden relative">
-                    <emoji-picker class="whatsapp-theme" (emoji-click)="onEmojiSelect($event)">
-                    </emoji-picker>
-                  </div>
-                  <div
-                    class="h-10 bg-zinc-50 dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-800 px-3.5 flex items-center justify-between select-none shrink-0">
-                    <button type="button" (click)="activeTab = 'emoji'"
-                      class="relative py-2 text-xs font-semibold uppercase tracking-wider cursor-pointer"
-                      [class.text-emerald-600]="activeTab === 'emoji'"
-                      [class.dark:text-emerald-400]="activeTab === 'emoji'" 
-                      [class.text-zinc-500]="activeTab !== 'emoji'">
-                      EMOJI
-                      @if (activeTab === 'emoji') {
-                        <span class="absolute bottom-0 inset-x-0 h-0.5 bg-emerald-500 rounded-full"></span>
-                      }
-                    </button>
+                    <app-apple-emoji-picker (emojiClick)="onEmojiSelect($event)"></app-apple-emoji-picker>
                   </div>
                 </div>
               }
@@ -312,7 +278,7 @@ interface CropBox {
                   class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors cursor-pointer">
                   <ng-icon name="lucideSmile" class="text-lg block"></ng-icon>
                 </button>
-                <input type="text" [(ngModel)]="caption" (keyup.enter)="onSend()"
+                <input #captionInput type="text" [(ngModel)]="caption" (keyup.enter)="onSend()"
                   placeholder="Add a caption..."
                   class="flex-1 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none" />
               </div>
@@ -338,6 +304,8 @@ interface CropBox {
 })
 export class MediaUploadModalComponent {
     @ViewChild('cropContainer') cropContainerRef?: ElementRef<HTMLDivElement>;
+    @ViewChild('captionInput') captionInputRef?: ElementRef<HTMLInputElement>;
+    private readonly cdr = inject(ChangeDetectorRef);
 
     isOpen = signal<boolean>(false);
     activeFileType = signal<'media' | 'document' | 'audio' | 'camera'>('media');
@@ -347,7 +315,6 @@ export class MediaUploadModalComponent {
 
     // Emoji Picker State
     isEmojiPickerOpen = signal<boolean>(false);
-    activeTab: 'emoji' | 'gif' = 'emoji';
 
     // Crop State Signals
     isCropping = signal<boolean>(false);
@@ -397,10 +364,28 @@ export class MediaUploadModalComponent {
     }
 
     onEmojiSelect(event: any) {
-        const unicode = event.detail?.unicode;
-        if (unicode) {
-            this.caption += unicode;
+        const unicode = event?.detail?.unicode;
+        if (!unicode) return;
+
+        const inputEl = this.captionInputRef?.nativeElement;
+        if (!inputEl) {
+            this.caption = (this.caption || '') + unicode;
+            this.cdr.markForCheck();
+            return;
         }
+
+        const current = this.caption || '';
+        const start = inputEl.selectionStart ?? current.length;
+        const end = inputEl.selectionEnd ?? current.length;
+
+        this.caption = current.slice(0, start) + unicode + current.slice(end);
+        this.cdr.markForCheck();
+
+        requestAnimationFrame(() => {
+            inputEl.focus();
+            const newPos = start + unicode.length;
+            inputEl.setSelectionRange(newPos, newPos);
+        });
     }
 
     open(files: FileList | File[], type: 'media' | 'document' | 'audio' | 'camera') {
