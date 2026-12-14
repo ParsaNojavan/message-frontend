@@ -133,7 +133,11 @@
                 <img *ngIf="chat.avatar" [src]="chat.avatar" hlmAvatarImage [alt]="chat.name" />
                 <span hlmAvatarFallback
                     class="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-sm">
+                    @if (chat.id === 'saved-messages' || chat.type?.toUpperCase() === 'SAVED' || chat.name?.trim().toLowerCase() === 'saved messages') {
+                    <ng-icon name="lucideBookmark" class="text-base text-emerald-600 dark:text-emerald-400"></ng-icon>
+                    } @else {
                     {{ (chat.name || '?').charAt(0).toUpperCase() }}
+                    }
                 </span>
             </hlm-avatar>
 

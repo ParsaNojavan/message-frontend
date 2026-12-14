@@ -12,6 +12,17 @@ import { Message, MessageMediaItem, MessageReaction, MessageReply } from '../../
 
 type RoomKind = 'GROUP' | 'CHANNEL';
 
+export interface RoomPaginationState {
+  hasMore: boolean;
+  isLoadingOlder: boolean;
+}
+
+export interface LoadMessagesOptions {
+  messageId?: string;
+  limit?: number;
+  prepend?: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -27,6 +38,7 @@ export class ChatService {
   readonly conversations = signal<Conversation[]>([]);
   readonly activeConversationId = signal<string | number | null>(null);
   readonly messages = signal<Record<string | number, Message[]>>({});
+  readonly roomPagination = signal<Record<string, RoomPaginationState>>({});
 
   // نگه‌داشتن پیام والد در حال ریپلای
   readonly replyingToMessage = signal<Message | null>(null);
@@ -48,6 +60,12 @@ export class ChatService {
     return this.messages()[id] || [];
   });
 
+  readonly currentPagination = computed<RoomPaginationState>(() => {
+    const id = this.activeConversationId();
+    if (!id) return { hasMore: false, isLoadingOlder: false };
+    return this.getRoomPagination(id);
+  });
+
   constructor() {
     this.initSocketListeners();
 
@@ -57,6 +75,10 @@ export class ChatService {
         this.handleConversationChange(id);
       }
     }, { allowSignalWrites: true });
+  }
+
+  getRoomPagination(roomId: string | number): RoomPaginationState {
+    return this.roomPagination()[String(roomId)] ?? { hasMore: true, isLoadingOlder: false };
   }
 
   private handleConversationChange(id: string | number) {
@@ -287,13 +309,15 @@ export class ChatService {
       });
   }
 
-  /**
-   * پاکسازی لوکال پیام‌های یک روم در استیت فرانت‌اند
-   */
   private handleLocalHistoryClear(roomId: string) {
     this.messages.update(all => ({
       ...all,
       [roomId]: []
+    }));
+
+    this.roomPagination.update(s => ({
+      ...s,
+      [roomId]: { hasMore: true, isLoadingOlder: false }
     }));
 
     this.conversations.update(chats =>
@@ -309,14 +333,17 @@ export class ChatService {
     }
   }
 
-  /**
-   * حذف لوکال یک روم از لیست مکالمات و بستن صفحه چت در صورت فعال بودن
-   */
   private handleLocalRoomRemove(roomId: string) {
     this.conversations.update(chats => chats.filter(c => String(c.id) !== String(roomId)));
 
     this.messages.update(all => {
       const copy = { ...all };
+      delete copy[roomId];
+      return copy;
+    });
+
+    this.roomPagination.update(s => {
+      const copy = { ...s };
       delete copy[roomId];
       return copy;
     });
@@ -328,11 +355,8 @@ export class ChatService {
     }
   }
 
-  // ==================== متدهای Pin / Unpin / Archive / Unread (منطبق با ChatController) ====================
+  // ==================== متدهای Pin / Unpin / Archive / Unread ====================
 
-  /**
-   * منطبق با @Post(':roomId/pin') در ChatController
-   */
   pinRoom(roomId: string | number) {
     const id = String(roomId);
     const now = new Date().toISOString();
@@ -357,9 +381,6 @@ export class ChatService {
     ).subscribe();
   }
 
-  /**
-   * منطبق با @Post(':roomId/pin') در ChatController (چون بک‌اند Toggle می‌کند)
-   */
   unpinRoom(roomId: string | number) {
     const id = String(roomId);
 
@@ -382,9 +403,6 @@ export class ChatService {
     );
   }
 
-  /**
-   * منطبق با @Patch(':roomId/archive') در ChatController
-   */
   archiveRoom(roomId: string | number) {
     const id = String(roomId);
 
@@ -406,9 +424,6 @@ export class ChatService {
     ).subscribe();
   }
 
-  /**
-   * منطبق با @Patch(':roomId/unarchive') در ChatController
-   */
   unarchiveRoom(roomId: string | number) {
     const id = String(roomId);
 
@@ -443,8 +458,9 @@ export class ChatService {
     if (loadedIds.length > 0) {
       emitClear(loadedIds);
     } else {
-
-      this.http.get<BackendMessagesResponse>(`${this.API_URL}/chat/${id}/messages`).subscribe({
+      this.http.get<BackendMessagesResponse>(`${this.API_URL}/chat/${id}/messages`, {
+        params: { limit: '100' }
+      }).subscribe({
         next: (res) => {
           const fetchedIds = (res?.messages || [])
             .map(m => String(m._id || (m as any).id))
@@ -468,15 +484,10 @@ export class ChatService {
       this.socketService.emit('room.delete.me', { roomIds: [id] });
     }
 
-    // خروج از اتاق سوکت تا پیام جدیدی دریافت نشود
     this.socketService.emit('room.leave', { roomId: id });
-
     this.handleLocalRoomRemove(id);
   }
 
-  /**
-   * ترک دائمی گروه -> room.leave.permanent => { roomIds, type: 'GROUP' }
-   */
   leaveGroup(roomId: string | number) {
     const id = String(roomId);
     this.socketService.emit('room.leave.permanent', { roomIds: [id], type: 'GROUP' });
@@ -484,18 +495,12 @@ export class ChatService {
     this.handleLocalRoomRemove(id);
   }
 
-  /**
-   * حذف (دراپ) کل گروه -> room.destroy => { roomId, type: 'GROUP' }
-   */
   deleteGroup(roomId: string | number) {
     const id = String(roomId);
     this.socketService.emit('room.destroy', { roomId: id, type: 'GROUP' });
     this.handleLocalRoomRemove(id);
   }
 
-  /**
-   * ترک دائمی کانال -> room.leave.permanent => { roomIds, type: 'CHANNEL' }
-   */
   leaveChannel(roomId: string | number) {
     const id = String(roomId);
     this.socketService.emit('room.leave.permanent', { roomIds: [id], type: 'CHANNEL' });
@@ -503,16 +508,11 @@ export class ChatService {
     this.handleLocalRoomRemove(id);
   }
 
-  /**
-   * حذف (دراپ) کل کانال -> room.destroy => { roomId, type: 'CHANNEL' }
-   */
   deleteChannel(roomId: string | number) {
     const id = String(roomId);
     this.socketService.emit('room.destroy', { roomId: id, type: 'CHANNEL' });
     this.handleLocalRoomRemove(id);
   }
-
-  // =========================================================================
 
   loadConversations() {
     this.http.get<any>(`${this.API_URL}/chat/user-rooms`)
@@ -603,47 +603,115 @@ export class ChatService {
       });
   }
 
-  loadMessages(roomId: string | number) {
+  /**
+   * دریافت پیام‌های روم با پشتیبانی از cursor pagination بر اساس messageId و limit
+   */
+  loadMessages(roomId: string | number, options?: LoadMessagesOptions) {
+    const id = String(roomId);
+    const limit = options?.limit ?? 20;
+    const prepend = options?.prepend ?? false;
     const currentUserId = this.authService.currentUser();
 
-    this.http.get<BackendMessagesResponse>(`${this.API_URL}/chat/${roomId}/messages`)
+    const currentState = this.getRoomPagination(id);
+    if (prepend && (currentState.isLoadingOlder || !currentState.hasMore)) {
+      return;
+    }
+
+    if (prepend) {
+      this.roomPagination.update(s => ({
+        ...s,
+        [id]: { ...this.getRoomPagination(id), isLoadingOlder: true }
+      }));
+    }
+
+    const params: Record<string, string> = {
+      limit: String(limit)
+    };
+    if (options?.messageId) {
+      params['messageId'] = options.messageId;
+    }
+
+    this.http.get<any>(`${this.API_URL}/chat/${id}/messages`, { params })
       .pipe(
         map(response => {
-          const msgs = response?.messages || [];
-          return msgs.map(m => {
-            const serverId = String(m._id || (m as any).id);
+          const rawData = response?.data ?? response;
+          const msgs: any[] = Array.isArray(rawData?.messages)
+            ? rawData.messages
+            : (Array.isArray(rawData) ? rawData : []);
+
+          const serverHasMore = typeof rawData?.hasMore === 'boolean'
+            ? rawData.hasMore
+            : msgs.length >= limit;
+
+          const mappedMessages: Message[] = msgs.map(m => {
+            const serverId = String(m._id || m.id);
             return {
               id: serverId,
               _id: serverId,
-              conversationId: String(m.roomId),
-              roomId: String(m.roomId),
+              conversationId: String(m.roomId || id),
+              roomId: String(m.roomId || id),
               senderId: String(m.senderId),
-              sender: (m as any).sender || null,
-              content: m.content,
+              sender: m.sender || null,
+              content: m.content ?? m.message ?? '',
               time: m.createdAt,
               createdAt: m.createdAt,
               isSender: String(m.senderId) === String(currentUserId),
               status: m.isRead ? 'read' : 'sent',
-              replyTo: this.normalizeReply((m as any).replyTo),
-              reactions: (m as any).reactions || [],
-              media: (m as any).media || [],
-              isForwarded: (m as any).isForwarded || false,
-              forwardedFromUser: (m as any).forwardedFromUser || null,
-              forwardedFromRoom: (m as any).forwardedFromRoom || null,
-              isEdited: (m as any).isEdited || false
+              replyTo: this.normalizeReply(m.replyTo),
+              reactions: m.reactions || [],
+              media: m.media || [],
+              isForwarded: m.isForwarded || false,
+              forwardedFromUser: m.forwardedFromUser || null,
+              forwardedFromRoom: m.forwardedFromRoom || null,
+              isEdited: m.isEdited || false
             } as Message;
           });
+
+          return { mappedMessages, hasMore: serverHasMore };
         })
       )
       .subscribe({
-        next: (mappedMessages) => {
-          this.messages.update(allMessages => ({
-            ...allMessages,
-            [roomId]: mappedMessages
+        next: ({ mappedMessages, hasMore }) => {
+          this.roomPagination.update(s => ({
+            ...s,
+            [id]: {
+              hasMore: mappedMessages.length === 0 ? false : hasMore,
+              isLoadingOlder: false
+            }
           }));
+
+          this.messages.update(allMessages => {
+            const existing = allMessages[id] || [];
+
+            if (!prepend) {
+              return { ...allMessages, [id]: mappedMessages };
+            }
+
+            const existingIds = new Set(existing.map(m => String(m._id || m.id)));
+            const uniqueOlder = mappedMessages.filter(m => !existingIds.has(String(m._id || m.id)));
+
+            if (uniqueOlder.length === 0) {
+              this.roomPagination.update(s => ({
+                ...s,
+                [id]: { hasMore: false, isLoadingOlder: false }
+              }));
+              return allMessages;
+            }
+
+            return {
+              ...allMessages,
+              [id]: [...uniqueOlder, ...existing]
+            };
+          });
         },
         error: (error) => {
-          console.error(`Error loading messages for room ${roomId}:`, error);
+          console.error(`Error loading messages for room ${id}:`, error);
+          if (prepend) {
+            this.roomPagination.update(s => ({
+              ...s,
+              [id]: { ...this.getRoomPagination(id), isLoadingOlder: false }
+            }));
+          }
         }
       });
   }
@@ -746,9 +814,6 @@ export class ChatService {
     this.socketService.emit('room.message.react', payload);
   }
 
-  /**
-   * منطبق با @Put('room-mute') در ChatController
-   */
   muteRoom(roomId: string | number, durationMinutes: number) {
     const optimisticDate = durationMinutes > 0
       ? new Date(Date.now() + durationMinutes * 60000).toISOString()
