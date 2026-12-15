@@ -3,7 +3,7 @@
 
     <!-- Top Header -->
     <header
-        class="h-16 w-full px-3 sm:px-4 bg-white/95 dark:bg-zinc-900/95 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between z-20 shrink-0">
+        class="h-16 w-full px-3 sm:px-4 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between z-20 shrink-0">
 
         <div class="flex items-center gap-2 min-w-0 flex-1">
             <button hlmBtn variant="ghost" size="sm" (click)="goBack()"
@@ -16,7 +16,6 @@
                     [videos]="chatVideos()" [files]="chatFiles()" (directChatClick)="onDirectChatClicked()"
                     (groupClick)="onGroupSelected($event)" (notificationsToggle)="onNotificationsToggled($event)">
                 </app-user-profile-modal>
-
             </div>
             }
         </div>
@@ -100,153 +99,224 @@
         </div>
     </header>
 
-    <!-- Message History Area -->
-    <div class="relative flex-1 w-full min-w-0 overflow-hidden">
+    <!-- Message History Area with Subtle Pattern -->
+    <div class="relative flex-1 w-full min-w-0 overflow-hidden bg-zinc-100/70 dark:bg-zinc-950"
+        style="background-image: radial-gradient(circle at 1px 1px, rgba(161, 161, 170, 0.14) 1px, transparent 0); background-size: 20px 20px;">
+
         <div #scrollContainer (scroll)="onScroll($event)"
-            class="h-full w-full overflow-y-auto overflow-x-hidden px-3 sm:px-6 py-4 space-y-3 bg-zinc-50 dark:bg-zinc-950 no-scrollbar">
+            class="h-full w-full overflow-y-auto overflow-x-hidden px-3 sm:px-6 py-4 space-y-2.5 no-scrollbar">
+
+            <!-- Older Messages Loading Indicator -->
+            @if (chatService.currentPagination().isLoadingOlder) {
+            <div class="flex justify-center py-2">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 shadow-xs">
+                    <ng-icon name="lucideClock" class="size-3.5 animate-spin text-emerald-500"></ng-icon>
+                    <span>Loading older messages...</span>
+                </div>
+            </div>
+            }
 
             <!-- Sticky Date Pill -->
             <div class="flex justify-center my-2 sticky top-2 z-10 pointer-events-none">
                 <div
-                    class="bg-zinc-200/85 dark:bg-zinc-800/85 backdrop-blur text-zinc-700 dark:text-zinc-300 text-xs font-medium px-3.5 py-1 rounded-full shadow-xs border border-zinc-300/50 dark:border-zinc-700/50">
+                    class="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold tracking-wide px-3.5 py-1 rounded-full shadow-xs border border-zinc-200/70 dark:border-zinc-800/80">
                     {{ (chatService.currentMessages()[0]?.time | date:'d MMMM') || 'Today' }}
                 </div>
             </div>
 
             @for (msg of chatService.currentMessages(); track (msg._id || msg.id)) {
+            @let visuals = getVisualMedia(msg.media);
+            @let audios = getAudioMedia(msg.media);
+            @let docs = getDocumentMedia(msg.media);
+            @let hasPureVisualNoText = visuals.length > 0 && !msg.content && audios.length === 0 && docs.length === 0 &&
+            !msg.replyTo && !msg.isForwarded;
+
             <div [id]="'msg-' + (msg._id || msg.id)"
-                class="flex w-full min-w-0 items-end gap-2 group transition-colors duration-200"
+                class="flex w-full min-w-0 items-end gap-2 group/row transition-colors duration-300 rounded-2xl py-0.5"
                 [ngClass]="msg.isSender ? 'justify-end pl-6 sm:pl-16' : 'justify-start pr-6 sm:pr-16'"
-                [class.bg-emerald-500/10]="highlightedMessageId() === (msg._id || msg.id)">
+                [class.bg-emerald-500/15]="highlightedMessageId() === (msg._id || msg.id)">
 
                 <!-- Avatar for Receiver -->
                 @if (!msg.isSender) {
-                <hlm-avatar class="size-8 sm:size-9 shrink-0 mb-0.5">
+                <hlm-avatar class="size-8 shrink-0 mb-0.5 shadow-xs">
                     <img *ngIf="msg.sender?.photoUrl || selectedUser()?.avatar"
                         [src]="msg.sender?.photoUrl || selectedUser()?.avatar" hlmAvatarImage
                         [alt]="getUserDisplayName(msg.sender, selectedUser()?.name)" />
                     <span hlmAvatarFallback
-                        class="bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-xs border border-emerald-200/50 dark:border-emerald-800/50">
+                        class="bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 font-bold text-xs border border-emerald-500/20">
                         {{ getUserDisplayName(msg.sender, selectedUser()?.name || '?').charAt(0).toUpperCase() }}
                     </span>
                 </hlm-avatar>
                 }
 
+                <!-- Hover Quick Actions (Left of Sender Bubble) -->
+                @if (msg.isSender) {
+                <div
+                    class="hidden sm:flex items-center gap-1 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity duration-150 mb-1 shrink-0">
+                    <button type="button" (click)="onReaction(msg, '❤️')" title="Quick Like"
+                        class="size-7 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 text-zinc-500 hover:scale-105 flex items-center justify-center shadow-xs transition-all cursor-pointer">
+                        <span class="inline-flex items-center"
+                            [innerHTML]="'❤️' | telegramEmoji:'size-4 inline-block'"></span>
+                    </button>
+                    <button type="button" (click)="onReply(msg)" title="Reply"
+                        class="size-7 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:scale-105 flex items-center justify-center shadow-xs transition-all cursor-pointer">
+                        <ng-icon name="lucideReply" class="text-xs" />
+                    </button>
+                </div>
+                }
+
                 <!-- Bubble Container -->
-                <div class="flex flex-col min-w-0 max-w-[85%] sm:max-w-[70%]"
+                <div class="flex flex-col min-w-0 max-w-[85%] sm:max-w-[68%]"
                     [ngClass]="msg.isSender ? 'items-end' : 'items-start'">
 
                     <div [hlmContextMenuTrigger]="msgMenu"
-                        class="relative p-1.5 sm:p-2 rounded-2xl shadow-xs transition-all duration-150 border text-[14px] leading-relaxed w-full min-w-0"
-                        [ngClass]="msg.isSender 
-                            ? 'bg-emerald-600 text-white border-emerald-600 rounded-br-xs' 
-                            : 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border-zinc-200 dark:border-zinc-800 rounded-bl-xs'">
+                        class="relative rounded-2xl shadow-xs transition-all duration-150 border text-[14px] leading-relaxed w-full min-w-0 overflow-hidden"
+                        [ngClass]="[
+                            msg.isSender 
+                                ? 'bg-emerald-600 text-white border-emerald-600/90 rounded-br-xs' 
+                                : 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border-zinc-200/80 dark:border-zinc-800 rounded-bl-xs',
+                            hasPureVisualNoText ? 'p-1' : 'p-1.5'
+                        ]">
+
+                        <!-- Forwarded Header -->
+                        @if (msg.isForwarded) {
+                        <div class="flex items-center gap-1.5 text-[11px] px-2 pt-1 pb-0.5 font-medium"
+                            [ngClass]="msg.isSender ? 'text-emerald-100/90' : 'text-emerald-600 dark:text-emerald-400'">
+                            <ng-icon name="lucideForward" class="text-xs shrink-0" />
+                            <span class="truncate">Forwarded from <strong class="font-semibold">{{
+                                    getForwardedSenderName(msg) }}</strong></span>
+                        </div>
+                        }
 
                         <!-- Sender Name for Receiver -->
-                        @if (!msg.isSender) {
+                        @if (!msg.isSender && !hasPureVisualNoText) {
                         <div
-                            class="text-[12px] font-bold text-emerald-600 dark:text-emerald-400 px-1.5 pt-0.5 mb-1 select-none truncate">
+                            class="text-[12px] font-bold text-emerald-600 dark:text-emerald-400 px-2 pt-0.5 mb-1 select-none truncate">
                             {{ getUserDisplayName(msg.sender, selectedUser()?.name || 'Contact') }}
                         </div>
                         }
 
-                        <!-- Reply Preview inside the Bubble (Clickable) -->
+                        <!-- Rich Reply Preview inside the Bubble -->
                         @if (msg.replyTo) {
+                        @let replyMedia = getReplyMediaPreview(msg.replyTo);
                         <div (click)="scrollToReplyMessage(msg.replyTo._id || msg.replyTo.id!, $event)"
-                            class="mb-2 p-2 rounded-xl cursor-pointer transition-all select-none border-s-4 overflow-hidden"
+                            class="mb-1.5 mx-0.5 p-2 rounded-xl cursor-pointer transition-all select-none border-s-[3px] flex items-center gap-2.5 overflow-hidden"
                             [ngClass]="msg.isSender 
-                                ? 'bg-emerald-700/60 hover:bg-emerald-700/80 border-white/80 text-white' 
-                                : 'bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 border-emerald-500 text-zinc-800 dark:text-zinc-200'">
-                            <div class="text-[11px] font-bold truncate"
-                                [ngClass]="msg.isSender ? 'text-emerald-100' : 'text-emerald-600 dark:text-emerald-400'">
-                                {{ getReplySenderName(msg.replyTo) }}
-                            </div>
-                            <div class="text-[12px] truncate opacity-90 line-clamp-1">
-                                {{ msg.replyTo.content || (msg.replyTo.media?.length ? '📷 فایل ضمیمه' : 'پیام') }}
+                                ? 'bg-black/15 hover:bg-black/25 border-white text-white' 
+                                : 'bg-zinc-100/90 dark:bg-zinc-800/80 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 border-emerald-500 text-zinc-800 dark:text-zinc-200'">
+
+                            @if (replyMedia?.thumb) {
+                            <img [src]="replyMedia!.thumb" alt="Reply preview"
+                                class="size-9 rounded-lg object-cover shrink-0 bg-zinc-300 dark:bg-zinc-700" />
+                            }
+
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[11px] font-bold truncate"
+                                    [ngClass]="msg.isSender ? 'text-emerald-100' : 'text-emerald-600 dark:text-emerald-400'">
+                                    {{ getReplySenderName(msg.replyTo) }}
+                                </div>
+                                <div class="text-[12px] truncate opacity-85"
+                                    [innerHTML]="(msg.replyTo.content || replyMedia?.label || 'Message') | telegramEmoji:'size-4 inline-block align-text-bottom'">
+                                </div>
                             </div>
                         </div>
                         }
 
                         <!-- Media Preview Area -->
                         @if (msg.media && msg.media.length > 0) {
-                        @let visuals = getVisualMedia(msg.media);
-                        @let audios = getAudioMedia(msg.media);
-                        @let docs = getDocumentMedia(msg.media);
+                        <div class="space-y-1.5 overflow-hidden max-w-full" [class.mb-1]="!hasPureVisualNoText">
 
-                        <div class="mb-1.5 space-y-1.5 overflow-hidden rounded-xl max-w-full">
-
-                            <!-- 1. Visual Media Gallery (Images / Videos) Up to 9 Support -->
+                            <!-- 1. Visual Media Gallery (Images / Videos) -->
                             @if (visuals.length > 0) {
-                            <div class="overflow-hidden rounded-xl w-full bg-black/5 dark:bg-black/20">
+                            <div class="relative overflow-hidden rounded-xl w-full bg-zinc-200/60 dark:bg-zinc-800/60">
 
                                 <!-- 1 Item -->
                                 @if (visuals.length === 1) {
                                 @let item = visuals[0];
-                                <div
-                                    class="relative w-full max-h-80 overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
+                                <div (click)="openLightbox(item, $event)"
+                                    class="relative w-full max-h-80 overflow-hidden group/media cursor-pointer">
                                     @if (item.type.startsWith('image/')) {
-                                    <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                        <img [src]="item.url"
-                                            class="w-full h-auto max-h-80 object-cover block group-hover/media:scale-[1.02] transition-transform duration-300"
-                                            alt="Photo" loading="lazy" />
-                                    </a>
+                                    <img [src]="item.url"
+                                        class="w-full h-auto max-h-80 object-cover block group-hover/media:scale-[1.015] transition-transform duration-300"
+                                        alt="Photo" loading="lazy" />
                                     } @else {
-                                    <video [src]="item.url" controls class="w-full max-h-80 object-cover block"></video>
+                                    <video [src]="item.url" preload="metadata"
+                                        class="w-full max-h-80 object-cover block pointer-events-none"></video>
+                                    <div
+                                        class="absolute inset-0 bg-black/25 group-hover/media:bg-black/35 transition-colors flex items-center justify-center">
+                                        <div
+                                            class="size-12 rounded-full bg-black/60 backdrop-blur-md text-white flex items-center justify-center shadow-lg group-hover/media:scale-110 transition-transform">
+                                            <ng-icon name="lucidePlay" class="text-xl ms-0.5" />
+                                        </div>
+                                    </div>
                                     }
                                 </div>
                                 }
 
-                                <!-- 2 Items (1x2) -->
+                                <!-- 2 Items -->
                                 @if (visuals.length === 2) {
-                                <div class="grid grid-cols-2 gap-1 w-full">
+                                <div class="grid grid-cols-2 gap-0.5 w-full">
                                     @for (item of visuals; track item.url) {
-                                    <div
-                                        class="relative h-44 sm:h-52 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
+                                    <div (click)="openLightbox(item, $event)"
+                                        class="relative h-44 sm:h-52 w-full overflow-hidden group/media cursor-pointer">
                                         @if (item.type.startsWith('image/')) {
-                                        <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                            <img [src]="item.url"
-                                                class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                alt="Photo" loading="lazy" />
-                                        </a>
+                                        <img [src]="item.url"
+                                            class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
+                                            alt="Photo" loading="lazy" />
                                         } @else {
-                                        <video [src]="item.url" controls
-                                            class="w-full h-full object-cover block"></video>
+                                        <video [src]="item.url" preload="metadata"
+                                            class="w-full h-full object-cover block pointer-events-none"></video>
+                                        <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                                            <div
+                                                class="size-10 rounded-full bg-black/60 backdrop-blur-xs text-white flex items-center justify-center">
+                                                <ng-icon name="lucidePlay" class="text-base ms-0.5" />
+                                            </div>
+                                        </div>
                                         }
                                     </div>
                                     }
                                 </div>
                                 }
 
-                                <!-- 3 Items (1 Top + 2 Bottom) -->
+                                <!-- 3 Items -->
                                 @if (visuals.length === 3) {
-                                <div class="flex flex-col gap-1 w-full">
+                                <div class="flex flex-col gap-0.5 w-full">
                                     @let first = visuals[0];
-                                    <div
-                                        class="relative w-full h-44 sm:h-52 overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
+                                    <div (click)="openLightbox(first, $event)"
+                                        class="relative w-full h-44 sm:h-52 overflow-hidden group/media cursor-pointer">
                                         @if (first.type.startsWith('image/')) {
-                                        <a [href]="first.url" target="_blank" class="block w-full h-full">
-                                            <img [src]="first.url"
-                                                class="w-full h-full object-cover block group-hover/media:scale-[1.02] transition-transform duration-300"
-                                                alt="Photo" loading="lazy" />
-                                        </a>
+                                        <img [src]="first.url"
+                                            class="w-full h-full object-cover block group-hover/media:scale-[1.02] transition-transform duration-300"
+                                            alt="Photo" loading="lazy" />
                                         } @else {
-                                        <video [src]="first.url" controls
-                                            class="w-full h-full object-cover block"></video>
+                                        <video [src]="first.url" preload="metadata"
+                                            class="w-full h-full object-cover block pointer-events-none"></video>
+                                        <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                                            <div
+                                                class="size-10 rounded-full bg-black/60 backdrop-blur-xs text-white flex items-center justify-center">
+                                                <ng-icon name="lucidePlay" class="text-base ms-0.5" />
+                                            </div>
+                                        </div>
                                         }
                                     </div>
-                                    <div class="grid grid-cols-2 gap-1 w-full">
+                                    <div class="grid grid-cols-2 gap-0.5 w-full">
                                         @for (item of visuals.slice(1, 3); track item.url) {
-                                        <div
-                                            class="relative h-36 sm:h-40 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
+                                        <div (click)="openLightbox(item, $event)"
+                                            class="relative h-36 sm:h-40 w-full overflow-hidden group/media cursor-pointer">
                                             @if (item.type.startsWith('image/')) {
-                                            <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                                <img [src]="item.url"
-                                                    class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                    alt="Photo" loading="lazy" />
-                                            </a>
+                                            <img [src]="item.url"
+                                                class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
+                                                alt="Photo" loading="lazy" />
                                             } @else {
-                                            <video [src]="item.url" controls
-                                                class="w-full h-full object-cover block"></video>
+                                            <video [src]="item.url" preload="metadata"
+                                                class="w-full h-full object-cover block pointer-events-none"></video>
+                                            <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                                                <div
+                                                    class="size-9 rounded-full bg-black/60 backdrop-blur-xs text-white flex items-center justify-center">
+                                                    <ng-icon name="lucidePlay" class="text-sm ms-0.5" />
+                                                </div>
+                                            </div>
                                             }
                                         </div>
                                         }
@@ -254,357 +324,253 @@
                                 </div>
                                 }
 
-                                <!-- 4 Items (2x2) -->
+                                <!-- 4 Items -->
                                 @if (visuals.length === 4) {
-                                <div class="grid grid-cols-2 gap-1 w-full">
+                                <div class="grid grid-cols-2 gap-0.5 w-full">
                                     @for (item of visuals; track item.url) {
-                                    <div
-                                        class="relative h-36 sm:h-40 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
+                                    <div (click)="openLightbox(item, $event)"
+                                        class="relative h-36 sm:h-40 w-full overflow-hidden group/media cursor-pointer">
                                         @if (item.type.startsWith('image/')) {
-                                        <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                            <img [src]="item.url"
-                                                class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                alt="Photo" loading="lazy" />
-                                        </a>
+                                        <img [src]="item.url"
+                                            class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
+                                            alt="Photo" loading="lazy" />
                                         } @else {
-                                        <video [src]="item.url" controls
-                                            class="w-full h-full object-cover block"></video>
+                                        <video [src]="item.url" preload="metadata"
+                                            class="w-full h-full object-cover block pointer-events-none"></video>
+                                        <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                                            <div
+                                                class="size-9 rounded-full bg-black/60 backdrop-blur-xs text-white flex items-center justify-center">
+                                                <ng-icon name="lucidePlay" class="text-sm ms-0.5" />
+                                            </div>
+                                        </div>
                                         }
                                     </div>
                                     }
                                 </div>
                                 }
 
-                                <!-- 5 Items (2 Top + 3 Bottom) -->
-                                @if (visuals.length === 5) {
-                                <div class="flex flex-col gap-1 w-full">
-                                    <div class="grid grid-cols-2 gap-1 w-full">
-                                        @for (item of visuals.slice(0, 2); track item.url) {
-                                        <div
-                                            class="relative h-36 sm:h-40 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
-                                            @if (item.type.startsWith('image/')) {
-                                            <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                                <img [src]="item.url"
-                                                    class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                    alt="Photo" loading="lazy" />
-                                            </a>
-                                            } @else {
-                                            <video [src]="item.url" controls
-                                                class="w-full h-full object-cover block"></video>
-                                            }
-                                        </div>
-                                        }
-                                    </div>
-                                    <div class="grid grid-cols-3 gap-1 w-full">
-                                        @for (item of visuals.slice(2, 5); track item.url) {
-                                        <div
-                                            class="relative h-28 sm:h-32 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
-                                            @if (item.type.startsWith('image/')) {
-                                            <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                                <img [src]="item.url"
-                                                    class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                    alt="Photo" loading="lazy" />
-                                            </a>
-                                            } @else {
-                                            <video [src]="item.url" controls
-                                                class="w-full h-full object-cover block"></video>
-                                            }
-                                        </div>
-                                        }
-                                    </div>
-                                </div>
-                                }
-
-                                <!-- 6 Items (3 Top + 3 Bottom) -->
-                                @if (visuals.length === 6) {
-                                <div class="grid grid-cols-3 gap-1 w-full">
-                                    @for (item of visuals; track item.url) {
-                                    <div
-                                        class="relative h-28 sm:h-32 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
-                                        @if (item.type.startsWith('image/')) {
-                                        <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                            <img [src]="item.url"
-                                                class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                alt="Photo" loading="lazy" />
-                                        </a>
-                                        } @else {
-                                        <video [src]="item.url" controls
-                                            class="w-full h-full object-cover block"></video>
-                                        }
-                                    </div>
-                                    }
-                                </div>
-                                }
-
-                                <!-- 7 Items (1 Top + 3 Middle + 3 Bottom) -->
-                                @if (visuals.length === 7) {
-                                <div class="flex flex-col gap-1 w-full">
-                                    @let top = visuals[0];
-                                    <div
-                                        class="relative w-full h-36 sm:h-40 overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
-                                        @if (top.type.startsWith('image/')) {
-                                        <a [href]="top.url" target="_blank" class="block w-full h-full">
-                                            <img [src]="top.url"
-                                                class="w-full h-full object-cover block group-hover/media:scale-[1.02] transition-transform duration-300"
-                                                alt="Photo" loading="lazy" />
-                                        </a>
-                                        } @else {
-                                        <video [src]="top.url" controls
-                                            class="w-full h-full object-cover block"></video>
-                                        }
-                                    </div>
-                                    <div class="grid grid-cols-3 gap-1 w-full">
-                                        @for (item of visuals.slice(1, 7); track item.url) {
-                                        <div
-                                            class="relative h-24 sm:h-28 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
-                                            @if (item.type.startsWith('image/')) {
-                                            <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                                <img [src]="item.url"
-                                                    class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                    alt="Photo" loading="lazy" />
-                                            </a>
-                                            } @else {
-                                            <video [src]="item.url" controls
-                                                class="w-full h-full object-cover block"></video>
-                                            }
-                                        </div>
-                                        }
-                                    </div>
-                                </div>
-                                }
-
-                                <!-- 8 Items (2 Top + 3 Middle + 3 Bottom) -->
-                                @if (visuals.length === 8) {
-                                <div class="flex flex-col gap-1 w-full">
-                                    <div class="grid grid-cols-2 gap-1 w-full">
-                                        @for (item of visuals.slice(0, 2); track item.url) {
-                                        <div
-                                            class="relative h-32 sm:h-36 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
-                                            @if (item.type.startsWith('image/')) {
-                                            <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                                <img [src]="item.url"
-                                                    class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                    alt="Photo" loading="lazy" />
-                                            </a>
-                                            } @else {
-                                            <video [src]="item.url" controls
-                                                class="w-full h-full object-cover block"></video>
-                                            }
-                                        </div>
-                                        }
-                                    </div>
-                                    <div class="grid grid-cols-3 gap-1 w-full">
-                                        @for (item of visuals.slice(2, 8); track item.url) {
-                                        <div
-                                            class="relative h-24 sm:h-28 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
-                                            @if (item.type.startsWith('image/')) {
-                                            <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                                <img [src]="item.url"
-                                                    class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                    alt="Photo" loading="lazy" />
-                                            </a>
-                                            } @else {
-                                            <video [src]="item.url" controls
-                                                class="w-full h-full object-cover block"></video>
-                                            }
-                                        </div>
-                                        }
-                                    </div>
-                                </div>
-                                }
-
-                                <!-- 9 or More Items (3x3 Grid - Overlay on 9th if > 9) -->
-                                @if (visuals.length >= 9) {
-                                <div class="grid grid-cols-3 gap-1 w-full">
+                                <!-- 5+ Items (Up to 9 Grid) -->
+                                @if (visuals.length >= 5) {
+                                <div class="grid grid-cols-3 gap-0.5 w-full">
                                     @for (item of visuals.slice(0, 9); track item.url; let idx = $index) {
-                                    <div
-                                        class="relative h-24 sm:h-28 w-full overflow-hidden group/media bg-zinc-200 dark:bg-zinc-800">
+                                    <div (click)="openLightbox(item, $event)"
+                                        class="relative h-24 sm:h-28 w-full overflow-hidden group/media cursor-pointer">
                                         @if (item.type.startsWith('image/')) {
-                                        <a [href]="item.url" target="_blank" class="block w-full h-full">
-                                            <img [src]="item.url"
-                                                class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
-                                                alt="Photo" loading="lazy" />
-                                        </a>
+                                        <img [src]="item.url"
+                                            class="w-full h-full object-cover block group-hover/media:scale-105 transition-transform duration-300"
+                                            alt="Photo" loading="lazy" />
                                         } @else {
-                                        <video [src]="item.url" controls
-                                            class="w-full h-full object-cover block"></video>
+                                        <video [src]="item.url" preload="metadata"
+                                            class="w-full h-full object-cover block pointer-events-none"></video>
+                                        <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                                            <div
+                                                class="size-8 rounded-full bg-black/60 backdrop-blur-xs text-white flex items-center justify-center">
+                                                <ng-icon name="lucidePlay" class="text-xs ms-0.5" />
+                                            </div>
+                                        </div>
                                         }
 
-                                        <!-- Overlay on the 9th item only if total > 9 -->
                                         @if (idx === 8 && visuals.length > 9) {
-                                        <a [href]="item.url" target="_blank"
-                                            class="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center text-white font-bold text-lg hover:bg-black/70 transition-colors">
+                                        <div
+                                            class="absolute inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center text-white font-bold text-lg">
                                             +{{ visuals.length - 8 }}
-                                        </a>
+                                        </div>
                                         }
                                     </div>
                                     }
                                 </div>
                                 }
 
+                                <!-- Floating Overlay Timestamp when image/video has NO text caption -->
+                                @if (hasPureVisualNoText) {
+                                <div
+                                    class="absolute bottom-2 end-2 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] inline-flex items-center gap-1 select-none tabular-nums shadow-xs">
+                                    <span>{{ (msg.time || msg.createdAt) | date:'HH:mm' }}</span>
+                                    @if (msg.isSender) {
+                                    @if (msg.status === 'sending') {
+                                    <ng-icon name="lucideClock" class="text-[11px] animate-pulse" />
+                                    } @else if (msg.status === 'read') {
+                                    <ng-icon name="lucideCheckCheck" class="text-[12px] text-emerald-300" />
+                                    } @else {
+                                    <ng-icon name="lucideCheck" class="text-[12px]" />
+                                    }
+                                    }
+                                </div>
+                                }
                             </div>
                             }
 
-                            <!-- 2. Audios & Voice Notes (Custom Telegram-style Player) -->
+                            <!-- 2. Real Messenger-Style Audio & Voice Notes with Interactive Waveform -->
                             @for (item of audios; track item.url) {
                             @let isVoice = item.type.includes('webm') || item.type.includes('ogg') ||
                             item.fileName?.startsWith('voice_');
+                            @let progressPct = player.duration ? ((player.currentTime || 0) / player.duration) * 100 :
+                            0;
+                            @let currentRate = playbackRates()[item.url] || 1;
 
-                            <div class="flex items-center gap-3 p-2.5 rounded-2xl min-w-[240px] max-w-[300px] select-none transition-all"
-                                [ngClass]="msg.isSender 
-          ? 'bg-emerald-700/50 text-white' 
-          : 'bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100'">
+                            <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-xl min-w-[245px] max-w-[310px] select-none"
+                                [ngClass]="msg.isSender ? 'bg-black/15 text-white' : 'bg-zinc-100/90 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100'">
 
-                                <audio #player [src]="item.url" preload="metadata" class="hidden"
-                                    (timeupdate)="player.dataset['progress'] = ((player.currentTime / (player.duration || 1)) * 100).toString()"
-                                    (loadedmetadata)="player.dataset['duration'] = player.duration.toString()"
-                                    (ended)="player.currentTime = 0">
+                                <audio #player [src]="item.url" preload="metadata" class="hidden" (timeupdate)="0"
+                                    (loadedmetadata)="0" (ended)="player.currentTime = 0">
                                 </audio>
 
+                                <!-- Play / Pause Circle Button -->
                                 <button type="button" (click)="player.paused ? player.play() : player.pause()"
-                                    class="size-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer shadow-sm"
+                                    class="size-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer shadow-xs"
                                     [ngClass]="msg.isSender 
-              ? 'bg-white text-emerald-700 hover:bg-emerald-50' 
-              : 'bg-emerald-600 text-white hover:bg-emerald-500'">
-                                    <ng-icon [name]="player.paused ? 'lucidePlay' : 'lucidePause'" class="text-lg" />
+                                        ? 'bg-white text-emerald-700 hover:bg-emerald-50' 
+                                        : 'bg-emerald-600 text-white hover:bg-emerald-500'">
+                                    <ng-icon [name]="player.paused ? 'lucidePlay' : 'lucidePause'" class="text-base"
+                                        [class.ms-0.5]="player.paused" />
                                 </button>
 
-                                <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-xs font-semibold truncate block"
-                                            [dir]="isVoice ? 'rtl' : 'ltr'" [title]="item.fileName || ''">
-                                            {{ isVoice ? 'voice' : (item.fileName) }}
+                                <!-- Waveform + Meta -->
+                                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                                    @if (!isVoice && item.fileName) {
+                                    <span class="text-[11px] font-semibold truncate block opacity-90" dir="auto">
+                                        {{ item.fileName }}
+                                    </span>
+                                    }
+
+                                    <!-- Clickable Waveform Bars -->
+                                    <div (click)="seekAudio(player, $event)"
+                                        class="h-6 flex items-center gap-[2px] cursor-pointer py-0.5" dir="ltr">
+                                        @for (barHeight of getWaveformBars(item.url); track $index; let idx = $index) {
+                                        @let barPercent = (idx / 32) * 100;
+                                        <span class="flex-1 rounded-full transition-colors duration-100"
+                                            [style.height.%]="barHeight" [ngClass]="barPercent <= progressPct
+                                                ? (msg.isSender ? 'bg-white' : 'bg-emerald-600 dark:bg-emerald-400')
+                                                : (msg.isSender ? 'bg-white/35' : 'bg-zinc-300 dark:bg-zinc-600')">
                                         </span>
-                                        <ng-icon [name]="isVoice ? 'lucideMic' : 'lucideHeadphones'"
-                                            class="text-xs opacity-70 shrink-0" />
+                                        }
                                     </div>
 
-                                    <input type="range" min="0" [max]="player.duration || 100"
-                                        [value]="player.currentTime || 0"
-                                        (input)="player.currentTime = +$any($event.target).value"
-                                        class="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-current"
-                                        [ngClass]="msg.isSender ? 'bg-white/30 accent-white' : 'bg-zinc-300 dark:bg-zinc-700 accent-emerald-600'" />
-
-                                    <div class="flex items-center justify-between text-[10px] opacity-75 font-mono"
+                                    <!-- Duration & Speed Pill -->
+                                    <div class="flex items-center justify-between text-[10px] font-mono opacity-80"
                                         dir="ltr">
                                         <span>
+                                            @if (!player.paused || player.currentTime > 0) {
                                             {{ (player.currentTime / 60) | number:'1.0-0' }}:{{ (player.currentTime %
-                                            60) | number:'2.0-0' }}
-                                        </span>
-                                        @if (player.duration && player.duration < 360000) { <span>
-                                            {{ (player.duration / 60) | number:'1.0-0' }}:{{ (player.duration % 60) |
-                                            number:'2.0-0' }}
-                                            </span>
-                                            }
+                                            60)
+                                            | number:'2.0-0' }}
+                                            } @else if (player.duration && player.duration < 360000) { {{
+                                                (player.duration / 60) | number:'1.0-0' }}:{{ (player.duration % 60) |
+                                                number:'2.0-0' }} } @else { 0:00 } </span>
+
+                                                @if (!player.paused || currentRate !== 1) {
+                                                <button type="button"
+                                                    (click)="cyclePlaybackRate(player, item.url, $event)"
+                                                    class="px-1.5 py-0.2 rounded-md text-[9px] font-bold transition-colors cursor-pointer"
+                                                    [ngClass]="msg.isSender ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200'">
+                                                    {{ currentRate }}x
+                                                </button>
+                                                }
                                     </div>
                                 </div>
                             </div>
                             }
 
-
-                            <!-- 3. Documents & Other Attachments -->
+                            <!-- 3. Rich Document Cards -->
                             @for (item of docs; track item.url) {
+                            @let badge = getFileBadgeInfo(item);
                             <a [href]="item.url" target="_blank" [attr.download]="item.fileName || true"
-                                class="flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer select-none min-w-[220px] max-w-xs group"
+                                class="flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer select-none min-w-[230px] max-w-xs group/doc"
                                 [ngClass]="msg.isSender 
-          ? 'bg-emerald-700/60 hover:bg-emerald-700/80 border-emerald-500/50 text-white' 
-          : 'bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100'">
+                                    ? 'bg-black/15 hover:bg-black/25 border-white/15 text-white' 
+                                    : 'bg-zinc-50 dark:bg-zinc-800/70 hover:bg-zinc-100 dark:hover:bg-zinc-800 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-900 dark:text-zinc-100'">
 
-                                <div class="size-10 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
-                                    [ngClass]="msg.isSender ? 'bg-white/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'">
-                                    <ng-icon name="lucideFileText" class="text-xl" />
+                                <!-- File Type Icon Box -->
+                                <div class="size-11 rounded-xl flex flex-col items-center justify-center shrink-0 border transition-transform group-hover/doc:scale-105"
+                                    [ngClass]="msg.isSender ? 'bg-white/15 border-white/20 text-white' : badge.colorClass">
+                                    <ng-icon name="lucideFileText" class="text-lg" />
+                                    <span class="text-[8px] font-extrabold tracking-tighter leading-none mt-0.5">{{
+                                        badge.ext }}</span>
                                 </div>
 
+                                <!-- File Name & Meta -->
                                 <div class="flex-1 min-w-0">
-                                    <span class="text-xs font-semibold block truncate" dir="auto"
-                                        [title]="item.fileName || 'فایل پیوست'">
-                                        {{ item.fileName || 'فایل پیوست' }}
+                                    <span class="text-[13px] font-semibold block truncate" dir="auto"
+                                        [title]="item.fileName || 'Attachment'">
+                                        {{ item.fileName || 'Attachment' }}
                                     </span>
-
-                                    <div class="flex items-center gap-1.5 mt-0.5 text-[10px] opacity-75">
-                                        <span class="uppercase font-mono">{{ item.type.split('/')[1] || 'FILE' }}</span>
+                                    <div class="flex items-center gap-1.5 mt-0.5 text-[11px] opacity-75">
+                                        <span>{{ badge.ext }} Document</span>
+                                        <span>•</span>
+                                        <span
+                                            class="underline decoration-dotted group-hover/doc:decoration-solid">Download</span>
                                     </div>
                                 </div>
                             </a>
                             }
 
-
                         </div>
                         }
 
-                        <!-- Message Text + Time Badge with Safe Wrapping -->
-                        <div class="w-full px-1 break-words [overflow-wrap:anywhere] [word-break:break-word]">
-                            @if (msg.isForwarded) {
-                            <div class="flex items-center gap-1 text-[11px] text-gray-200 mb-1 italic">
-                                <lucide-icon name="forward" [size]="12"></lucide-icon>
-                                <span>Forwarded from {{ getForwardedSenderName(msg) }}</span>
-                            </div>
-                            }
-
+                        <!-- Message Text + Inline Timestamp (Apple / Telegram Emoji Style) -->
+                        @if (!hasPureVisualNoText) {
+                        <div class="w-full px-1.5 pb-0.5 break-words [overflow-wrap:anywhere] [word-break:break-word]">
                             @if (msg.content) {
-                            <span class="whitespace-pre-wrap select-text leading-normal" dir="auto">{{ msg.content
-                                }}</span>
+                            <span class="whitespace-pre-wrap select-text leading-[1.55]" dir="auto"
+                                [innerHTML]="msg.content | telegramEmoji:'size-5 inline-block align-text-bottom'"></span>
                             }
 
                             <!-- Meta Timestamp & Tick -->
                             <span
-                                class="float-end ms-3 mt-1.5 inline-flex items-center gap-1 text-[11px] select-none tabular-nums whitespace-nowrap leading-none"
-                                [ngClass]="msg.isSender ? 'text-emerald-100/90' : 'text-zinc-400 dark:text-zinc-500'">
+                                class="float-end ms-3 mt-1.5 inline-flex items-center gap-1 text-[10px] select-none tabular-nums whitespace-nowrap leading-none"
+                                [ngClass]="msg.isSender ? 'text-emerald-100/85' : 'text-zinc-400 dark:text-zinc-500'">
                                 <span>{{ (msg.time || msg.createdAt) | date:'HH:mm' }}</span>
                                 @if (msg.isSender) {
                                 @if (msg.status === 'sending') {
-                                <ng-icon name="lucideClock" class="text-xs animate-pulse opacity-80" />
+                                <ng-icon name="lucideClock" class="text-[11px] animate-pulse opacity-80" />
                                 } @else if (msg.status === 'read') {
-                                <ng-icon name="lucideCheckCheck" class="text-xs text-emerald-200" />
+                                <ng-icon name="lucideCheckCheck" class="text-[13px] text-emerald-200" />
                                 } @else {
-                                <ng-icon name="lucideCheck" class="text-xs text-emerald-200" />
+                                <ng-icon name="lucideCheck" class="text-[13px] text-emerald-200" />
                                 }
                                 }
                             </span>
                         </div>
+                        }
                     </div>
 
-                    <!-- Reaction Badges (Avatar Stack + Emoji) -->
+                    <!-- Reaction Badges (Apple / Telegram Emoji Style) -->
                     @if (msg.reactions && msg.reactions.length > 0) {
-                    <div class="flex flex-wrap items-center gap-1.5 -mt-2.5 px-1.5 z-10 max-w-full"
-                        [ngClass]="msg.isSender ? 'justify-end pe-2.5' : 'justify-start ps-2.5'">
+                    <div class="flex flex-wrap items-center gap-1 -mt-2 px-1.5 z-10 max-w-full"
+                        [ngClass]="msg.isSender ? 'justify-end pe-2' : 'justify-start ps-2'">
 
                         @for (summary of getReactionSummary(msg); track summary.emoji) {
                         <button type="button" (click)="onBadgeClick(msg, summary.emoji, $event)"
-                            [title]="summary.userProfiles.length ? (summary.userProfiles[0].name + (summary.count > 1 ? ' و دیگران' : '')) : ''"
-                            class="inline-flex items-center gap-1.5 h-6.5 px-2 py-0.5 rounded-full border shadow-sm active:scale-95 transition-all cursor-pointer select-none"
+                            [title]="summary.userProfiles.length ? (summary.userProfiles[0].name + (summary.count > 1 ? ' and others' : '')) : ''"
+                            class="inline-flex items-center gap-1.5 h-6 px-2 rounded-full border shadow-xs active:scale-95 transition-all cursor-pointer select-none"
                             [ngClass]="msg.isSender 
-                                    ? (summary.hasCurrentUser 
-                                        ? 'bg-emerald-800 border-emerald-400/60 text-white ring-1 ring-white/20' 
-                                        : 'bg-emerald-700 border-emerald-500/50 text-emerald-100 hover:bg-emerald-700/90') 
-                                    : (summary.hasCurrentUser 
-                                        ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/30' 
-                                        : 'bg-zinc-100 dark:bg-zinc-800 border-zinc-200/90 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/80 dark:hover:bg-zinc-700/80')">
+                                ? (summary.hasCurrentUser 
+                                    ? 'bg-emerald-800 border-emerald-400/70 text-white' 
+                                    : 'bg-emerald-700/95 border-emerald-500/50 text-emerald-100 hover:bg-emerald-700') 
+                                : (summary.hasCurrentUser 
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/80 border-emerald-500/50 text-emerald-700 dark:text-emerald-300' 
+                                    : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700')">
 
-                            <!-- Avatar Stack (Overlap Users) -->
                             <div class="flex items-center -space-x-1.5 rtl:space-x-reverse shrink-0">
                                 @for (profile of summary.userProfiles; track profile.name) {
                                 @if (profile.avatar) {
-                                <img [src]="profile.avatar" class="size-4 rounded-full object-cover shrink-0 ring-1.5"
-                                    [ngClass]="msg.isSender ? 'ring-emerald-700' : 'ring-zinc-100 dark:ring-zinc-800'"
+                                <img [src]="profile.avatar" class="size-3.5 rounded-full object-cover shrink-0 ring-1"
+                                    [ngClass]="msg.isSender ? 'ring-emerald-700' : 'ring-white dark:ring-zinc-800'"
                                     [alt]="profile.name" />
                                 } @else {
-                                <div class="size-4 rounded-full flex items-center justify-center font-bold text-[8.5px] uppercase leading-none shrink-0 ring-1.5"
-                                    [ngClass]="msg.isSender 
-                                            ? 'bg-emerald-900 text-white ring-emerald-700' 
-                                            : 'bg-emerald-500 text-white ring-zinc-100 dark:ring-zinc-800'">
+                                <div class="size-3.5 rounded-full flex items-center justify-center font-bold text-[8px] uppercase leading-none shrink-0 ring-1"
+                                    [ngClass]="msg.isSender ? 'bg-emerald-950 text-white ring-emerald-700' : 'bg-emerald-500 text-white ring-white dark:ring-zinc-800'">
                                     {{ (profile.name || '?').charAt(0) }}
                                 </div>
                                 }
                                 }
                             </div>
 
-                            <!-- Emoji Icon -->
-                            <span class="text-[13px] leading-none select-none">{{ summary.emoji }}</span>
+                            <span class="leading-none inline-flex items-center"
+                                [innerHTML]="summary.emoji | telegramEmoji:'size-3.5 inline-block'"></span>
 
-                            <!-- Reaction Count -->
-                            @if (summary.count > 2) {
-                            <span class="text-[10px] font-bold opacity-90 tabular-nums ps-0.5">
+                            @if (summary.count > 1) {
+                            <span class="text-[10px] font-bold opacity-90 tabular-nums">
                                 {{ summary.count }}
                             </span>
                             }
@@ -614,12 +580,26 @@
                     }
                 </div>
 
+                <!-- Hover Quick Actions (Right of Receiver Bubble) -->
+                @if (!msg.isSender) {
+                <div
+                    class="hidden sm:flex items-center gap-1 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity duration-150 mb-1 shrink-0">
+                    <button type="button" (click)="onReply(msg)" title="Reply"
+                        class="size-7 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:scale-105 flex items-center justify-center shadow-xs transition-all cursor-pointer">
+                        <ng-icon name="lucideReply" class="text-xs" />
+                    </button>
+                    <button type="button" (click)="onReaction(msg, '❤️')" title="Quick Like"
+                        class="size-7 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 text-zinc-500 hover:scale-105 flex items-center justify-center shadow-xs transition-all cursor-pointer">
+                        <span class="inline-flex items-center"
+                            [innerHTML]="'❤️' | telegramEmoji:'size-4 inline-block'"></span>
+                    </button>
+                </div>
+                }
+
                 <!-- Context Menu Template -->
                 <ng-template #msgMenu>
                     <hlm-dropdown-menu
                         class="w-64 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl select-none flex flex-col gap-1">
-
-                        <!-- Reaction Details View -->
                         @if (showingReactionsForMsgId === (msg._id || msg.id)) {
                         <div class="flex flex-col animate-in fade-in slide-in-from-right-2 duration-150">
                             <div
@@ -653,35 +633,29 @@
                                             {{ getUserDisplayName(reaction.user, reaction.userName) }}
                                         </span>
                                     </div>
-                                    <span class="text-base shrink-0">{{ reaction.emoji }}</span>
+                                    <span class="shrink-0 inline-flex items-center"
+                                        [innerHTML]="reaction.emoji | telegramEmoji:'size-4.5 inline-block'"></span>
                                 </div>
                                 }
                             </div>
                         </div>
-                        }
-
-                        <!-- Context Menu Actions -->
-                        @else {
+                        } @else {
                         <div class="flex flex-col gap-0.5 animate-in fade-in slide-in-from-left-2 duration-150">
-
                             <button hlmDropdownMenuItem (click)="onReply(msg)"
                                 class="flex items-center gap-3 px-3 py-2 cursor-pointer rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-200">
                                 <ng-icon name="lucideReply" class="size-4.5 text-zinc-400 shrink-0" />
                                 <span class="text-sm font-medium">Reply</span>
                             </button>
-
                             <button hlmDropdownMenuItem (click)="onCopy(msg)"
                                 class="flex items-center gap-3 px-3 py-2 cursor-pointer rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-200">
                                 <ng-icon name="lucideCopy" class="size-4.5 text-zinc-400 shrink-0" />
                                 <span class="text-sm font-medium">Copy Text</span>
                             </button>
-
                             <button hlmDropdownMenuItem (click)="onForward(msg)"
                                 class="flex items-center gap-3 px-3 py-2 cursor-pointer rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-200">
                                 <ng-icon name="lucideForward" class="size-4.5 text-zinc-400 shrink-0" />
                                 <span class="text-sm font-medium">Forward</span>
                             </button>
-
                             <button hlmDropdownMenuItem (click)="onPin(msg)"
                                 class="flex items-center gap-3 px-3 py-2 cursor-pointer rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-200">
                                 <ng-icon name="lucidePin" class="size-4.5 text-zinc-400 shrink-0" />
@@ -714,7 +688,7 @@
                             </button>
                             }
 
-                            <!-- Quick Reactions Pill Row -->
+                            <!-- Quick Reactions Pill Row (Apple / Telegram Style) -->
                             <div class="p-1.5 bg-zinc-100/70 dark:bg-zinc-800/50 rounded-xl mt-1">
                                 <div (wheel)="onEmojiWheel($event)"
                                     class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
@@ -724,24 +698,29 @@
                                         [class.text-white]="getUserReaction(msg) === emoji"
                                         [class.hover:bg-zinc-200]="getUserReaction(msg) !== emoji"
                                         [class.dark:hover:bg-zinc-700]="getUserReaction(msg) !== emoji"
-                                        class="shrink-0 flex items-center justify-center size-8 rounded-full text-base transition-all active:scale-95 cursor-pointer">
-                                        {{ emoji }}
+                                        class="shrink-0 flex items-center justify-center size-8 rounded-full transition-all active:scale-95 cursor-pointer">
+                                        <span class="inline-flex items-center"
+                                            [innerHTML]="emoji | telegramEmoji:'size-5 inline-block'"></span>
                                     </button>
                                     }
                                 </div>
                             </div>
-
                         </div>
                         }
-
                     </hlm-dropdown-menu>
                 </ng-template>
-
             </div>
             } @empty {
             <div class="flex flex-col items-center justify-center h-full text-center px-4 space-y-3">
-                <ng-icon name="lucideMessageSquare" class="text-3xl text-zinc-400 dark:text-zinc-600"></ng-icon>
-                <span class="text-sm text-zinc-400 dark:text-zinc-500 font-medium">No messages yet</span>
+                <div
+                    class="size-14 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center shadow-xs">
+                    <ng-icon name="lucideMessageSquare" class="text-2xl text-emerald-500"></ng-icon>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-sm text-zinc-700 dark:text-zinc-300 font-semibold">No messages yet</p>
+                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Send a message or attach a file to start the
+                        conversation</p>
+                </div>
             </div>
             }
         </div>
@@ -749,29 +728,34 @@
         <!-- Floating Scroll to Bottom Button -->
         @if (showScrollBottom()) {
         <button type="button" (click)="scrollToBottom('smooth')"
-            class="absolute bottom-4 right-4 size-9 rounded-full bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-emerald-600 dark:text-emerald-400 border border-zinc-200 dark:border-zinc-800 shadow-md backdrop-blur flex items-center justify-center transition-all cursor-pointer z-10 animate-in fade-in zoom-in-75 duration-200">
+            class="absolute bottom-4 right-4 size-9 rounded-full bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-emerald-600 dark:text-emerald-400 border border-zinc-200 dark:border-zinc-800 shadow-lg backdrop-blur flex items-center justify-center transition-all cursor-pointer z-10 animate-in fade-in zoom-in-75 duration-200">
             <ng-icon name="lucideChevronDown" class="text-lg" />
         </button>
         }
     </div>
 
-    <!-- Active Reply Banner -->
+    <!-- Active Reply Banner with Media Thumbnail -->
     @if (chatService.replyingToMessage(); as repMsg) {
+    @let activeReplyMedia = getReplyMediaPreview(repMsg);
     <div
-        class="w-full px-4 py-2 bg-zinc-100/90 dark:bg-zinc-900/90 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0 z-20 animate-in slide-in-from-bottom-2 duration-150">
-        <div class="flex items-center gap-2.5 overflow-hidden min-w-0 flex-1 border-s-3 border-emerald-500 ps-2.5">
+        class="w-full px-3 sm:px-4 py-2 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0 z-20 animate-in slide-in-from-bottom-2 duration-150">
+        <div class="flex items-center gap-2.5 overflow-hidden min-w-0 flex-1 border-s-[3px] border-emerald-500 ps-2.5">
             <ng-icon name="lucideReply" class="text-emerald-500 text-lg shrink-0" />
+            @if (activeReplyMedia?.thumb) {
+            <img [src]="activeReplyMedia!.thumb" alt="Reply thumbnail"
+                class="size-9 rounded-lg object-cover shrink-0 border border-zinc-200 dark:border-zinc-700" />
+            }
             <div class="flex flex-col min-w-0 flex-1">
-                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate">
-                    reply to {{ getReplySenderName(repMsg) }}
+                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 truncate">
+                    Reply to {{ getReplySenderName(repMsg) }}
                 </span>
-                <span class="text-xs text-zinc-600 dark:text-zinc-400 truncate block">
-                    {{ repMsg.content || (repMsg.media?.length ? '📷 فایل ضمیمه' : 'پیام') }}
+                <span class="text-xs text-zinc-600 dark:text-zinc-400 truncate block"
+                    [innerHTML]="(repMsg.content || activeReplyMedia?.label || 'Message') | telegramEmoji:'size-4 inline-block align-text-bottom'">
                 </span>
             </div>
         </div>
         <button type="button" (click)="chatService.cancelReply()"
-            class="size-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0">
+            class="size-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0">
             <ng-icon name="lucideX" class="text-base" />
         </button>
     </div>
@@ -779,10 +763,10 @@
 
     <!-- Input Footer Area -->
     <footer
-        class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-2 relative shrink-0 min-w-0 z-20">
+        class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-900 border-t border-zinc-200/80 dark:border-zinc-800/80 flex items-center gap-2 relative shrink-0 min-w-0 z-20">
 
         @if (!isRecording()) {
-        <!-- Attachment Button & Popup Menu -->
+        <!-- Attachment Button & Colored Icon Menu -->
         <div class="relative flex items-center shrink-0" id="attachment-wrapper">
             <input #mediaInput type="file" accept="image/*,video/*" multiple class="hidden"
                 (change)="onFilePicked($event, 'media')" />
@@ -799,40 +783,51 @@
                 <ng-icon name="lucidePaperclip" class="text-lg"></ng-icon>
             </button>
 
-            <!-- Attachment Menu Dropdown -->
             @if (isAttachmentOpen()) {
             <div
-                class="absolute bottom-full left-0 mb-2.5 w-52 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 flex flex-col gap-0.5">
+                class="absolute bottom-full left-0 mb-2.5 w-56 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 flex flex-col gap-1">
                 <button type="button" (click)="mediaInput.click(); isAttachmentOpen.set(false)"
-                    class="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
-                    <ng-icon name="lucideImage" class="size-4 text-zinc-400 shrink-0"></ng-icon>
+                    class="flex w-full items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
+                    <div
+                        class="size-7 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                        <ng-icon name="lucideImage" class="size-4" />
+                    </div>
                     <span class="text-xs sm:text-sm font-medium">Photo or Video</span>
                 </button>
                 <button type="button" (click)="docInput.click(); isAttachmentOpen.set(false)"
-                    class="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
-                    <ng-icon name="lucideFileText" class="size-4 text-zinc-400 shrink-0"></ng-icon>
+                    class="flex w-full items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
+                    <div
+                        class="size-7 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <ng-icon name="lucideFileText" class="size-4" />
+                    </div>
                     <span class="text-xs sm:text-sm font-medium">Document</span>
                 </button>
                 <button type="button" (click)="audioInput.click(); isAttachmentOpen.set(false)"
-                    class="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
-                    <ng-icon name="lucideHeadphones" class="size-4 text-zinc-400 shrink-0"></ng-icon>
-                    <span class="text-xs sm:text-sm font-medium">Audio</span>
+                    class="flex w-full items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
+                    <div
+                        class="size-7 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <ng-icon name="lucideHeadphones" class="size-4" />
+                    </div>
+                    <span class="text-xs sm:text-sm font-medium">Audio File</span>
                 </button>
-                <hlm-dropdown-menu-separator class="my-1 bg-zinc-200 dark:bg-zinc-800" />
+                <hlm-dropdown-menu-separator class="my-0.5 bg-zinc-200 dark:bg-zinc-800" />
                 <button type="button" (click)="cameraInput.click(); isAttachmentOpen.set(false)"
-                    class="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
-                    <ng-icon name="lucideCamera" class="size-4 text-zinc-400 shrink-0"></ng-icon>
+                    class="flex w-full items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer">
+                    <div
+                        class="size-7 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                        <ng-icon name="lucideCamera" class="size-4" />
+                    </div>
                     <span class="text-xs sm:text-sm font-medium">Camera</span>
                 </button>
             </div>
             }
         </div>
 
-        <!-- Input Box & Emoji Trigger -->
+        <!-- Pill Input Box & Emoji Trigger -->
         <div class="flex-1 relative flex items-center min-w-0" id="emoji-wrapper">
-            <input type="text" [(ngModel)]="messageText" (keyup.enter)="send()" placeholder="Type a message..."
+            <input #messageInput type="text" [(ngModel)]="messageText" (keyup.enter)="send()" placeholder="Message..."
                 dir="auto"
-                class="w-full bg-zinc-100 dark:bg-zinc-900/90 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm rounded-xl py-2 pl-3.5 pr-10 border border-zinc-200 dark:border-zinc-800 focus:border-emerald-500 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all" />
+                class="w-full bg-zinc-100 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm rounded-full py-2 pl-4 pr-10 border border-transparent focus:bg-white dark:focus:bg-zinc-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all" />
 
             <button type="button" (click)="toggleEmojiMenu($event)"
                 class="absolute right-2.5 inset-y-0 my-auto inline-flex items-center justify-center size-7 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
@@ -840,35 +835,20 @@
                 <ng-icon name="lucideSmile" class="text-lg"></ng-icon>
             </button>
 
-            <!-- Emoji Picker Window -->
             @if (isEmojiOpen()) {
             <div
                 class="absolute bottom-full right-0 mb-2.5 w-[calc(100vw-1.5rem)] sm:w-[360px] max-w-[360px] h-[390px] rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 shadow-2xl backdrop-blur-md overflow-hidden flex flex-col z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
                 <div class="flex-1 overflow-hidden relative">
-                    <emoji-picker class="whatsapp-theme" (emoji-click)="onEmojiSelect($event)">
-                    </emoji-picker>
-                </div>
-                <div
-                    class="h-10 bg-zinc-50 dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-800 px-3.5 flex items-center justify-between select-none">
-                    <button type="button" (click)="activeTab = 'emoji'"
-                        class="relative py-2 text-xs font-semibold uppercase tracking-wider"
-                        [class.text-emerald-600]="activeTab === 'emoji'"
-                        [class.dark:text-emerald-400]="activeTab === 'emoji'"
-                        [class.text-zinc-500]="activeTab !== 'emoji'">
-                        EMOJI
-                        @if (activeTab === 'emoji') {
-                        <span class="absolute bottom-0 inset-x-0 h-0.5 bg-emerald-500 rounded-full"></span>
-                        }
-                    </button>
+                    <app-apple-emoji-picker (emojiClick)="onEmojiSelect($event)"></app-apple-emoji-picker>
                 </div>
             </div>
             }
         </div>
 
-        <!-- Action Button: Send if text exists, otherwise Mic -->
+        <!-- Action Button -->
         @if (messageText.trim().length > 0) {
         <button (click)="send()"
-            class="size-9 rounded-full bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white flex items-center justify-center transition-all shadow-sm shrink-0 cursor-pointer">
+            class="size-9 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white flex items-center justify-center transition-all shadow-sm shrink-0 cursor-pointer">
             <ng-icon name="lucideSend" class="text-sm"></ng-icon>
         </button>
         } @else {
@@ -881,20 +861,18 @@
         } @else {
         <!-- Recording Mode Bar -->
         <div
-            class="flex-1 flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/80 rounded-xl px-4 py-2 border border-emerald-500/30">
-            <!-- Indicator & Timer -->
+            class="flex-1 flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/90 rounded-full px-4 py-1.5 border border-red-500/30">
             <div class="flex items-center gap-3">
                 <div class="relative flex items-center justify-center size-3.5">
                     <div class="absolute size-full bg-red-500 rounded-full animate-ping opacity-75"></div>
                     <div class="relative size-2 bg-red-500 rounded-full"></div>
                 </div>
-                <span class="text-zinc-900 dark:text-zinc-100 font-mono text-sm font-medium" dir="ltr">
+                <span class="text-zinc-900 dark:text-zinc-100 font-mono text-sm font-semibold tabular-nums" dir="ltr">
                     {{ recordingDuration() }}
                 </span>
-                <span class="text-zinc-500 dark:text-zinc-400 text-xs hidden sm:inline-block">Recording audio...</span>
+                <span class="text-zinc-500 dark:text-zinc-400 text-xs hidden sm:inline-block">Recording voice...</span>
             </div>
 
-            <!-- Cancel and Send Controls -->
             <div class="flex items-center gap-1.5">
                 <button type="button" (click)="cancelRecording()"
                     class="size-8 rounded-full text-zinc-400 hover:text-red-500 hover:bg-red-500/10 flex items-center justify-center transition-colors cursor-pointer"
@@ -903,21 +881,52 @@
                 </button>
 
                 <button type="button" (click)="stopAndSendRecording()"
-                    class="size-8 rounded-full bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white shadow-sm flex items-center justify-center transition-all cursor-pointer"
-                    title="Send audio">
+                    class="size-8 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white shadow-sm flex items-center justify-center transition-all cursor-pointer"
+                    title="Send voice">
                     <ng-icon name="lucideSend" class="text-xs"></ng-icon>
                 </button>
             </div>
         </div>
         }
-
     </footer>
 
-    <app-media-upload-modal #uploadModal (fileSent)="handleFileSend($event)">
-    </app-media-upload-modal>
-
+    <app-media-upload-modal #uploadModal (fileSent)="handleFileSend($event)"></app-media-upload-modal>
 </div>
 
+<!-- Fullscreen Media Lightbox Viewer -->
+@if (lightboxMedia(); as media) {
+<div (click)="closeLightbox()"
+    class="fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-150">
+
+    <!-- Top Bar -->
+    <div class="absolute top-0 inset-x-0 p-4 flex items-center justify-between text-white z-10"
+        (click)="$event.stopPropagation()">
+        <span class="text-sm font-medium truncate max-w-md opacity-90">
+            {{ media.fileName || 'Media Preview' }}
+        </span>
+        <div class="flex items-center gap-2">
+            <a [href]="media.url" [attr.download]="media.fileName || true" target="_blank"
+                class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-medium transition-colors">
+                Download
+            </a>
+            <button type="button" (click)="closeLightbox()"
+                class="size-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors">
+                <ng-icon name="lucideX" class="text-lg" />
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div (click)="$event.stopPropagation()" class="max-w-5xl max-h-[85vh] flex items-center justify-center">
+        @if (media.type.startsWith('image/')) {
+        <img [src]="media.url" [alt]="media.fileName || 'Photo'"
+            class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" />
+        } @else {
+        <video [src]="media.url" controls autoplay class="max-w-full max-h-[85vh] rounded-xl shadow-2xl"></video>
+        }
+    </div>
+</div>
+}
 
 <!-- Forward Message Modal -->
 @if (isForwardModalOpen()) {

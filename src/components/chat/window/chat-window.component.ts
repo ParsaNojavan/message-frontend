@@ -9,10 +9,14 @@ import {
   HostListener,
   CUSTOM_ELEMENTS_SCHEMA,
   computed,
-  OnInit
+  OnInit,
+  effect,
+  Pipe,
+  PipeTransform
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ChatService } from '../../../services/chat/chat.service';
 import { AuthService } from '../../../services/auth/auth.service';
 import { MediaService, MediaUploadResponse } from '../../../services/media/media.service';
@@ -20,6 +24,7 @@ import { provideIcons, NgIconComponent } from '@ng-icons/core';
 import { ContactsService } from '../../../services/chat/contacts.service';
 import { Contact } from '../../../models/contact.model';
 import 'emoji-picker-element';
+import { AppleEmojiPickerComponent } from '../apple-emoji-picker.component';
 
 // Lucide Icons
 import {
@@ -80,6 +85,46 @@ import {
 } from '../../../models/message.model';
 import { GroupItem } from '../../../services/chat/group.service';
 
+@Pipe({
+  name: 'telegramEmoji',
+  standalone: true
+})
+export class TelegramEmojiPipe implements PipeTransform {
+  private readonly sanitizer = inject(DomSanitizer);
+
+  private escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private toCodePoints(emoji: string): string {
+    return Array.from(emoji)
+      .map(char => char.codePointAt(0)!)
+      .filter(cp => cp !== 0xfe0f)
+      .map(cp => cp.toString(16))
+      .join('-');
+  }
+
+  transform(text: string | null | undefined, sizeClass = 'size-5 inline-block align-text-bottom'): SafeHtml {
+    if (!text) return '';
+
+    const escaped = this.escapeHtml(text);
+    const emojiRegex = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
+
+    const replaced = escaped.replace(emojiRegex, (match) => {
+      const code = this.toCodePoints(match);
+      const src = `https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/${code}.png`;
+      return `<img src="${src}" alt="${match}" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.alt))" class="${sizeClass} object-contain select-none pointer-events-none mx-0.5" />`;
+    });
+
+    return this.sanitizer.bypassSecurityTrustHtml(replaced);
+  }
+}
+
 @Component({
   selector: 'app-chat-window',
   standalone: true,
@@ -95,7 +140,9 @@ import { GroupItem } from '../../../services/chat/group.service';
     HlmBubbleImports,
     UserProfileModalComponent,
     SearchMessagesDialogComponent,
-    MediaUploadModalComponent
+    MediaUploadModalComponent,
+    TelegramEmojiPipe,
+    AppleEmojiPickerComponent
   ],
   providers: [
     provideIcons({
@@ -145,6 +192,8 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   @ViewChild('uploadModal') uploadModal!: MediaUploadModalComponent;
   @ViewChild('searchDialog', { read: ElementRef }) searchDialogRef?: ElementRef<HTMLElement>;
   @ViewChild(SearchMessagesDialogComponent) searchDialogComponent?: SearchMessagesDialogComponent;
+  @ViewChild('emojiPicker') emojiPickerRef?: ElementRef<any>;
+  @ViewChild('messageInput') private messageInputRef?: ElementRef<HTMLInputElement>;
 
   get currentUserId(): string {
     const user: any = this.authService.currentUser();
@@ -155,6 +204,12 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   showScrollBottom = signal(false);
   private isNearBottom = true;
   private previousMessageCount = 0;
+  private lastRoomId: string | number | null = null;
+
+  // Cursor pagination scroll anchor state
+  private isPrependingOlder = false;
+  private prevScrollHeight = 0;
+  private prevScrollTop = 0;
 
   isAttachmentOpen = signal(false);
   isEmojiOpen = signal(false);
@@ -164,8 +219,12 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   highlightedMessageId = signal<string | number | null>(null);
   lazyUserFallback = signal<{ name: string; phone?: string; avatar?: string } | null>(null);
 
-  quickReactions = ['👍', '❤️', '🔥', '👏', '🎉', '😂', '😮', '😢', '😍', '🤔', '💯', '🙏', '✨', '⚡'];
+  // UI/UX States for Lightbox & Waveform Audio
+  lightboxMedia = signal<MessageMediaItem | null>(null);
+  playbackRates = signal<Record<string, number>>({});
+  private waveformCache = new Map<string, number[]>();
 
+  quickReactions = ['👍', '❤️', '🔥', '👏', '🎉', '😂', '😮', '😢', '😍', '🤔', '💯', '🙏', '✨', '⚡'];
 
   isRecording = signal(false);
   recordingDuration = signal('00:00');
@@ -182,7 +241,6 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
     return isNaN(mutedDate.getTime()) || mutedDate.getTime() <= Date.now();
   });
 
-  // استخراج هوشمند شناسه کاربر مقابل
   readonly targetUserId = computed<string>(() => {
     if (this.lazyUserId) return this.lazyUserId;
 
@@ -227,6 +285,17 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   lazyUserId: string | null = null;
 
   constructor() {
+    effect(() => {
+      if (this.isEmojiOpen()) {
+        setTimeout(() => {
+          const picker = this.emojiPickerRef?.nativeElement;
+          if (picker) {
+            picker.dataSource = 'https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/apple/en/emojibase.json';
+          }
+        });
+      }
+    });
+
     this.route.queryParamMap.subscribe(params => {
       const userId = params.get('userId');
       const nameFromQuery = params.get('name');
@@ -299,7 +368,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
           const type = m.type?.toLowerCase() || '';
           if (!type.startsWith('image/') && !type.startsWith('video/') && !type.startsWith('audio/') && m.url) {
             files.push({
-              name: (m as any).name || m.url.split('/').pop() || 'Document',
+              name: (m as any).name || m.fileName || m.url.split('/').pop() || 'Document',
               size: (m as any).size ? `${((m as any).size / 1024).toFixed(1)} KB` : ''
             });
           }
@@ -309,12 +378,101 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
     return files;
   });
 
+  getWaveformBars(seed: string): number[] {
+    if (this.waveformCache.has(seed)) {
+      return this.waveformCache.get(seed)!;
+    }
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+      hash = (hash << 5) - hash + seed.charCodeAt(i);
+      hash |= 0;
+    }
+    const bars = Array.from({ length: 32 }, (_, idx) => {
+      const val = Math.abs(Math.sin(hash + idx * 0.65) * 0.7 + Math.cos(idx * 0.35) * 0.3);
+      return Math.max(20, Math.min(100, Math.round(val * 100)));
+    });
+    this.waveformCache.set(seed, bars);
+    return bars;
+  }
+
+  seekAudio(player: HTMLAudioElement, event: MouseEvent): void {
+    event.stopPropagation();
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    const clickX = Math.max(0, Math.min(event.clientX - rect.left, rect.width));
+    const ratio = clickX / rect.width;
+    if (player.duration && !isNaN(player.duration)) {
+      player.currentTime = ratio * player.duration;
+    }
+  }
+
+  cyclePlaybackRate(player: HTMLAudioElement, url: string, event: MouseEvent): void {
+    event.stopPropagation();
+    const rates = [1, 1.5, 2];
+    const current = this.playbackRates()[url] || 1;
+    const next = rates[(rates.indexOf(current) + 1) % rates.length];
+    player.playbackRate = next;
+    this.playbackRates.update(prev => ({ ...prev, [url]: next }));
+  }
+
+  getFileBadgeInfo(item: MessageMediaItem): { ext: string; colorClass: string } {
+    const name = item.fileName || item.url || '';
+    const ext = (name.split('.').pop() || item.type?.split('/')[1] || 'FILE').toUpperCase().slice(0, 4);
+
+    if (ext.includes('PDF')) {
+      return {
+        ext: 'PDF',
+        colorClass: 'bg-rose-500/15 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 border-rose-500/20'
+      };
+    }
+    if (['ZIP', 'RAR', '7Z', 'TAR'].includes(ext)) {
+      return {
+        ext,
+        colorClass: 'bg-amber-500/15 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 border-amber-500/20'
+      };
+    }
+    if (['DOC', 'DOCX', 'TXT'].includes(ext)) {
+      return {
+        ext,
+        colorClass: 'bg-sky-500/15 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 border-sky-500/20'
+      };
+    }
+    if (['XLS', 'XLSX', 'CSV'].includes(ext)) {
+      return {
+        ext,
+        colorClass: 'bg-emerald-500/15 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 border-emerald-500/20'
+      };
+    }
+    return {
+      ext,
+      colorClass: 'bg-zinc-500/15 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-300 border-zinc-500/20'
+    };
+  }
+
+  getReplyMediaPreview(reply: MessageReply | any): { thumb?: string; label: string } | null {
+    if (!reply?.media?.length) return null;
+    const first = reply.media[0];
+    const type = (first.type || '').toLowerCase();
+    if (type.startsWith('image/')) return { thumb: first.url, label: 'Photo' };
+    if (type.startsWith('video/')) return { label: 'Video' };
+    if (type.startsWith('audio/')) return { label: 'Voice message' };
+    return { label: first.fileName || 'File' };
+  }
+
+  openLightbox(item: MessageMediaItem, event: MouseEvent): void {
+    event.stopPropagation();
+    this.lightboxMedia.set(item);
+  }
+
+  closeLightbox(): void {
+    this.lightboxMedia.set(null);
+  }
 
   // --- Forward Message State ---
   isForwardModalOpen = signal(false);
   forwardingMessage = signal<Message | null>(null);
   forwardSearchQuery = signal('');
-  selectedForwardTargets = signal<Set<string>>(new Set()); // نگهداری contactUserId ها
+  selectedForwardTargets = signal<Set<string>>(new Set());
   isForwarding = signal(false);
 
   readonly filteredForwardContacts = computed<Contact[]>(() => {
@@ -340,7 +498,6 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
     return fullName || user.phoneNumber || 'کاربر';
   }
 
-
   getUserDisplayName(user?: MessageUserDetail | any | null, fallback = 'کاربر'): string {
     if (!user) return fallback;
     const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
@@ -348,7 +505,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   }
 
   getReplySenderName(reply: MessageReply | any | null | undefined): string {
-    if (!reply) return 'پیام';
+    if (!reply) return 'Message';
 
     const replySenderId = String(
       reply.senderId?._id ||
@@ -360,7 +517,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
     );
 
     if (replySenderId && this.currentUserId && replySenderId === this.currentUserId) {
-      return 'شما';
+      return 'You';
     }
 
     if (reply.sender) {
@@ -377,7 +534,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
       return active.name;
     }
 
-    return 'پیام';
+    return 'Message';
   }
 
   onScroll(event: Event): void {
@@ -387,6 +544,33 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
 
     this.showScrollBottom.set(distanceFromBottom > threshold);
     this.isNearBottom = distanceFromBottom <= threshold;
+
+    if (el.scrollTop <= 120) {
+      this.loadOlderMessagesIfNeeded(el);
+    }
+  }
+
+  private loadOlderMessagesIfNeeded(el: HTMLElement): void {
+    const roomId = this.chatService.activeConversationId();
+    if (!roomId) return;
+
+    const pagination = this.chatService.getRoomPagination(roomId);
+    if (pagination.isLoadingOlder || !pagination.hasMore) return;
+
+    const currentMsgs = this.chatService.currentMessages();
+    const oldestMsg = currentMsgs[0];
+    const cursorId = oldestMsg?._id || oldestMsg?.id;
+    if (!cursorId || String(cursorId).startsWith('temp_')) return;
+
+    this.prevScrollHeight = el.scrollHeight;
+    this.prevScrollTop = el.scrollTop;
+    this.isPrependingOlder = true;
+
+    this.chatService.loadMessages(roomId, {
+      messageId: String(cursorId),
+      limit: 20,
+      prepend: true
+    });
   }
 
   scrollToBottom(behavior: ScrollBehavior = 'smooth'): void {
@@ -401,11 +585,29 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   }
 
   ngAfterViewChecked(): void {
+    const activeRoomId = this.chatService.activeConversationId();
+    const roomChanged = String(activeRoomId) !== String(this.lastRoomId);
+    if (roomChanged) {
+      this.lastRoomId = activeRoomId;
+      this.previousMessageCount = 0;
+      this.isPrependingOlder = false;
+      this.isNearBottom = true;
+    }
+
+    const el = this.scrollContainer?.nativeElement;
     const currentCount = this.chatService.currentMessages()?.length || 0;
+
+    if (this.isPrependingOlder && el && currentCount !== this.previousMessageCount) {
+      this.previousMessageCount = currentCount;
+      this.isPrependingOlder = false;
+      el.scrollTop = Math.max(0, el.scrollHeight - this.prevScrollHeight + this.prevScrollTop);
+      return;
+    }
+
     if (currentCount !== this.previousMessageCount) {
       this.previousMessageCount = currentCount;
-      if (this.isNearBottom) {
-        this.scrollToBottom('auto');
+      if (this.isNearBottom || roomChanged) {
+        this.scrollToBottom(roomChanged ? 'auto' : 'auto');
       }
     }
   }
@@ -432,10 +634,26 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   }
 
   onEmojiSelect(event: any) {
-    const emoji = event.detail?.unicode;
-    if (emoji) {
-      this.messageText += emoji;
+    const emoji = event?.detail?.unicode;
+    if (!emoji) return;
+
+    const inputEl = this.messageInputRef?.nativeElement;
+    if (!inputEl) {
+      this.messageText = (this.messageText || '') + emoji;
+      return;
     }
+
+    const current = this.messageText || '';
+    const start = inputEl.selectionStart ?? current.length;
+    const end = inputEl.selectionEnd ?? current.length;
+
+    this.messageText = current.slice(0, start) + emoji + current.slice(end);
+
+    requestAnimationFrame(() => {
+      inputEl.focus();
+      const cursorPos = start + emoji.length;
+      inputEl.setSelectionRange(cursorPos, cursorPos);
+    });
   }
 
   @HostListener('document:click', ['$event'])
@@ -446,6 +664,13 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
     }
     if (!target.closest('#emoji-wrapper')) {
       this.isEmojiOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey() {
+    if (this.lightboxMedia()) {
+      this.closeLightbox();
     }
   }
 
@@ -470,6 +695,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
         return;
       }
 
+      this.isNearBottom = true;
       this.chatService.sendMessage(content);
       this.messageText = '';
 
@@ -485,14 +711,10 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
     }
   }
 
-  // ==========================================
-  // متدهای اختصاصی ضبط و ارسال پیام صوتی
-  // ==========================================
   async startRecording(): Promise<void> {
     try {
       this.audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
 
-      // انتخاب خودکار بهترین MimeType پشتیبانی‌شده توسط کلاینت
       let mimeType = 'audio/webm';
       let extension = 'webm';
 
@@ -520,17 +742,14 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
         const shouldSend = this.isRecording();
         const recordedChunks = [...this.audioChunks];
 
-        // پاکسازی اتصالات سخت‌افزاری و تایمر
         this.cleanupRecordingResources();
 
         if (shouldSend && recordedChunks.length > 0) {
           const audioBlob = new Blob(recordedChunks, { type: mimeType });
-          // ساخت یک File استاندارد و نام‌گذاری با پسوند مناسب
           const audioFile = new File([audioBlob], `voice_${Date.now()}.${extension}`, {
             type: mimeType
           });
 
-          // ارسال مستقیم به همان پایپ‌لاین آپلود فایل و مدیا
           await this.handleFileSend({
             files: [audioFile],
             caption: '',
@@ -539,7 +758,6 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
         }
       };
 
-      // دریافت داده‌ها در تکه‌های 200 میلی‌ثانیه‌ای
       this.mediaRecorder.start(200);
       this.isRecording.set(true);
       this.startRecordingTimer();
@@ -558,13 +776,12 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
 
   cancelRecording(): void {
     if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-      this.isRecording.set(false); // فلگ ارسال غیرفعال می‌شود تا onstop آن را بفرستد
+      this.isRecording.set(false);
       this.mediaRecorder.stop();
     } else {
       this.cleanupRecordingResources();
     }
   }
-
 
   private startRecordingTimer(): void {
     this.recordingStartTime = Date.now();
@@ -636,25 +853,21 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
   }
 
   getForwardedSenderName(msg: Message | any): string {
-    console.log('DEBUG MSG:', msg);
     const fromUser = msg?.forwardedFromUser || msg?.forwardedFrom;
-    if (!fromUser) return 'کاربر';
+    if (!fromUser) return 'User';
 
-    // ۱. اگر بک‌اند آبجکت populate شده فرستاده باشد
     if (typeof fromUser === 'object') {
       const id = String(fromUser._id || fromUser.id || '');
-      if (id && id === this.currentUserId) return 'شما';
-      return this.getUserDisplayName(fromUser, 'کاربر');
+      if (id && id === this.currentUserId) return 'You';
+      return this.getUserDisplayName(fromUser, 'User');
     }
 
     const fromId = String(fromUser).trim();
 
-    // ۲. اگر ID خودِ کاربر لاگین‌شده است
     if (fromId === this.currentUserId) {
-      return 'شما';
+      return 'You';
     }
 
-    // ۳. جستجو در لیست مخاطبین
     const contacts = this.contactsService.contacts() || [];
     const found = contacts.find(
       c => String(c.contactUserId || c.contactUser?._id || (c.contactUser as any)?.id) === fromId
@@ -663,19 +876,16 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
       return this.getContactDisplayName(found);
     }
 
-    // ۴. اگر کاربرِ همین چت فعلی است
     if (fromId === this.targetUserId()) {
-      return this.selectedUser()?.name || 'کاربر';
+      return this.selectedUser()?.name || 'User';
     }
 
-    // ۵. اگر ObjectId مونگو است و در مخاطبین نبود، کد هگزادسیمال را نشان نده
     if (/^[a-f\d]{24}$/i.test(fromId)) {
-      return 'کاربر';
+      return 'User';
     }
 
     return fromId;
   }
-
 
   toggleForwardTarget(contactUserId: string): void {
     const next = new Set(this.selectedForwardTargets());
@@ -704,7 +914,6 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
       const mediaToSend = msg.media?.length ? msg.media : undefined;
       const allContacts = this.contactsService.contacts();
 
-      // استخراج اطلاعات فرستنده اصلی برای متادیتای فوروارد
       const rawForwarded = (msg as any).forwardedFromUser;
       const existingForwardedId = typeof rawForwarded === 'object'
         ? (rawForwarded?._id || rawForwarded?.id)
@@ -735,7 +944,6 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
         }
 
         if (targetRoomId) {
-          // تغییر مهم: فراخوانی متد جدید برای ارسال پیام فوروارد شده
           this.chatService.sendForwardedMessage(
             targetRoomId,
             contentToSend,
@@ -756,8 +964,6 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
       this.isForwarding.set(false);
     }
   }
-
-
 
   onPin(msg: Message) {
     console.log('Pin message:', msg);
@@ -809,7 +1015,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
       if (!name || !avatar) {
         if (isCurrent) {
           const me: any = this.authService.currentUser();
-          name = name || 'شما';
+          name = name || 'You';
           avatar = avatar || me?.photoUrl || me?.avatar;
         } else {
           const active = this.selectedUser();
@@ -826,7 +1032,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
 
       if (current.userProfiles.length < 3) {
         current.userProfiles.push({
-          name: name || 'کاربر',
+          name: name || 'User',
           avatar
         });
       }
@@ -956,6 +1162,7 @@ export class ChatWindowComponent implements AfterViewChecked, OnDestroy, OnInit 
 
       const mediaList: MessageMediaItem[] = await Promise.all(uploadPromises);
 
+      this.isNearBottom = true;
       this.chatService.sendMessage(caption || '', mediaList);
 
       setTimeout(() => this.scrollToBottom('smooth'), 60);
